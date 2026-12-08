@@ -116,7 +116,7 @@ for j, r in enumerate(sira):
     s3.append([hucre(f'A{sat}', isim[r]), hucre(f'B{sat}', yz, SAYI, topla('Yaz')), hucre(f'C{sat}', ks, SAYI, topla('Kış')),
                hucre(f'D{sat}', yz + ks, SAYI, f'B{sat}+C{sat}'),
                hucre(f'E{sat}', kalan, SAYI, f'{2 * blok}-D{sat}')])
-s3.append([hucre(f'A{len(sira)+4}', f'Yılda {kural["yillikGun"]} gün (iş günü olarak {2 * blok}): yazın {blok}, kışın {blok} gün. Yaz Nisan–Eylül, kış Ekim–Mart (aylar onaylanacak).', NOT)])
+s3.append([hucre(f'A{len(sira)+4}', f'Yılda {kural["yillikGun"]} gün (iş günü olarak {2 * blok}): yazın {blok}, kışın {blok} gün. Yaz Nisan–Eylül, kış Ekim–Mart (aylar onaylanacak). İzin üç onayla geçerli.', NOT)])
 s3_xml = sayfa(s3, [22, 11, 11, 13, 12], don=(1, 2))
 
 # ---------- 5) Kongreler: Excel'den de onaylanabilir ----------
@@ -133,12 +133,18 @@ for sat in range(2, 22):
                f'<c r="K{sat}" s="{SAYI}" t="str"><f>{escape(formul)}</f><v></v></c>', hucre(f'L{sat}', None)])
 s6_xml = sayfa(s6, [22, 34, 12, 12, 12, 12, 11, 17, 17, 17, 15, 24], don=(1, 1))
 
-# ---------- 6) Başvurular (uygulamadan dolacak) ----------
+# ---------- 6) Başvurular: her tür üç onay ister (uygulamadan dolacak; Excel'den de onaylanabilir) ----------
 b5 = ['No', 'Gönderim zamanı', 'Asistan', 'Tür', 'Kurs / kongre', 'Başlangıç', 'Bitiş', 'Ayrılış', 'İşe dönüş', 'Mesai günü',
-      'Olağan dışı gerekçesi', 'Not', 'İzin belgesi (Drive linki)'] + [f'{a_} onayı' for a_ in onaylar] + ['Durum']
-s5 = [[hucre(f'{kol(i+1)}1', t, BASLIK) for i, t in enumerate(b5)],
-      [hucre('A2', 'Uygulamadan gönderilen başvurular buraya satır satır düşecek.', NOT)]]
-s5_xml = sayfa(s5, [6, 18, 22, 11, 34, 12, 12, 12, 12, 11, 24, 22, 26, 12, 12, 12, 15], don=(0, 1))
+      'Olağan dışı gerekçesi', 'Not', 'İzin belgesi (Drive linki)'] + [f'{a_} (Onay/Red)' for a_ in onaylar] + ['Durum']
+s5 = [[hucre(f'{kol(i+1)}1', t, BASLIK) for i, t in enumerate(b5)]]
+for sat in range(2, 42):
+    durum = (f'IF(C{sat}="","",IF(OR(N{sat}="Red",O{sat}="Red",P{sat}="Red"),"Reddedildi",'
+             f'IF(AND(N{sat}="Onay",O{sat}="Onay",P{sat}="Onay"),"Onaylandı","Onay bekliyor")))')
+    s5.append([hucre(f'{k}{sat}', None, TARIH if k in 'FGHI' else METIN) for k in 'ABCDEFGHI'] +
+              [f'<c r="J{sat}" s="{SAYI}" t="str"><f>{escape(f"""IF(OR(H{sat}="",I{sat}=""),"",NETWORKDAYS(H{sat},I{sat}-1))""")}</f><v></v></c>'] +
+              [hucre(f'{k}{sat}', None) for k in 'KLM'] + [hucre(f'{k}{sat}', None, SAYI) for k in 'NOP'] +
+              [f'<c r="Q{sat}" s="{SAYI}" t="str"><f>{escape(durum)}</f><v></v></c>'])
+s5_xml = sayfa(s5, [6, 18, 22, 11, 34, 12, 12, 12, 12, 11, 24, 22, 26, 17, 17, 17, 15], don=(0, 1))
 
 STYLES = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">

@@ -36,6 +36,14 @@ function onaySatiri(k, onaylayanlar) {
   }).join('')}</div>`;
 }
 
+/** Sekmenin en üstündeki "Onay bekleyen" bölümü */
+function bekleyenBolumu(liste, kart) {
+  if (!liste.length) return '';
+  return `<div class="section-title"><h2>Onay bekleyen</h2><span class="eyebrow">${liste.length}</span></div>
+    ${liste.some((k) => k.deneme) ? '<p class="preview-note">Önizleme: isimlere dokunarak onayı taklit edebilirsin. Canlıda herkes yalnız kendi onayını verecek.</p>' : ''}
+    <div class="stack">${liste.map(kart).join('')}</div>`;
+}
+
 /** Durum etiketi + (onaylananlarda) resmi izin belgesi */
 function durumHTML(k, onaylayanlar) {
   const d = K.onayDurumu(k, onaylayanlar);
@@ -57,7 +65,8 @@ function kayitHTML(db, k, bugun, onaylayanlar) {
   const r = kisi(db, k.r);
   const g = K.gunSay(k.ayrilis, k.donus);
   const sonGun = S.addDays(k.donus, -1);
-  const zaman = k.donus <= bugun ? '' : k.ayrilis <= bugun ? 'Şu an' : 'Yaklaşan';
+  // "Şu an / Yaklaşan" yalnız onaylanmış başvuruda anlamlı
+  const zaman = !K.gecerli(k, onaylayanlar) || k.donus <= bugun ? '' : k.ayrilis <= bugun ? 'Şu an' : 'Yaklaşan';
   return `
     <article class="rec" style="--rh:${r.hue}">
       <div class="rec-top">
@@ -88,6 +97,8 @@ export function renderKurslar(root, { db, kurs, kayitlar, bugun, sekme }) {
   const toplam = kurs.kurslar.length;
   const kursKayit = kayitlar.filter((k) => k.tur === 'kurs')
     .sort((a, b) => b.ayrilis.localeCompare(a.ayrilis));
+  const bekleyen = kursKayit.filter((k) => K.onayDurumu(k, kurs.onaylayanlar) === 'bekliyor');
+  const kararli = kursKayit.filter((k) => K.onayDurumu(k, kurs.onaylayanlar) !== 'bekliyor');
 
   const asistanlar = db.residents.map((r) => {
     const d = K.kursDurumu(kurs, kayitlar, r.id, bugun);
@@ -108,7 +119,10 @@ export function renderKurslar(root, { db, kurs, kayitlar, bugun, sekme }) {
           </div>
         </div>
         <div class="progress"><i style="width:${(d.sayi / toplam) * 100}%;--rh:${r.hue}"></i></div>
-        ${d.planlanan.map((k) => `<p class="planned">Planlanan: <b>${esc(k.kurs)}</b> · ${esc(K.aralik(k.kursBas, k.kursBit))}</p>`).join('')}
+        ${d.planlanan.map((k) => {
+          const bek = K.onayDurumu(k, kurs.onaylayanlar) === 'bekliyor';
+          return `<p class="planned${bek ? ' planned--bek' : ''}">${bek ? 'Onay bekliyor' : 'Planlanan'}: <b>${esc(k.kurs)}</b> · ${esc(K.aralik(k.kursBas, k.kursBit))}</p>`;
+        }).join('')}
         ${satirlar ? `<ul class="done">${satirlar}</ul>` : '<p class="p-sub">Henüz kayıtlı kurs yok.</p>'}
         ${digerleri.length ? `<p class="p-sub">Liste dışı: ${digerleri.map(esc).join(', ')}</p>` : ''}
         <details class="missing">
@@ -118,11 +132,11 @@ export function renderKurslar(root, { db, kurs, kayitlar, bugun, sekme }) {
       </article>`;
   }).join('');
 
-  const liste = kursKayit.length
-    ? kursKayit.map((k) => kayitHTML(db, k, bugun, kurs.onaylayanlar)).join('')
+  const liste = kararli.length
+    ? kararli.map((k) => kayitHTML(db, k, bugun, kurs.onaylayanlar)).join('')
     : `<div class="card empty-state"><p class="eyebrow">Henüz tarihli kayıt yok</p>
        <p>Excel’deki eski katılımların tarihi yok; “Asistanlar” sekmesinde görünürler.
-       Yeni başvurular burada tarihleriyle listelenir.</p></div>`;
+       Onaylanan başvurular burada tarihleriyle listelenir.</p></div>`;
 
   const kursaGore = kurs.kurslar.map((ad) => {
     const gidenler = db.residents.filter((r) => K.kursDurumu(kurs, kayitlar, r.id, bugun).tamam.has(ad));
@@ -139,6 +153,7 @@ export function renderKurslar(root, { db, kurs, kayitlar, bugun, sekme }) {
   const sekmeler = [['asistan', 'Asistanlar'], ['liste', 'Tarih listesi'], ['kurs', 'Kurslar']];
   root.innerHTML = `
     ${basHTML('Kurslar', 'Asistan eğitimi', 'Kurs başvurusu', 'kurs', kayitlar.some((k) => k.deneme))}
+    ${bekleyenBolumu(bekleyen, (k) => kayitHTML(db, k, bugun, kurs.onaylayanlar))}
     <div class="seg" role="tablist">${sekmeler.map(([v, ad]) =>
       `<button type="button" role="tab" data-sekme="${v}"${sekme === v ? ' data-on' : ''}>${ad}</button>`).join('')}</div>
     <div class="stack">${sekme === 'liste' ? liste : sekme === 'kurs' ? kursaGore : asistanlar}</div>
@@ -153,7 +168,9 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
   const blok = kural.blokMesaiGunu;
   const onaylayanlar = kurs.onaylayanlar;
 
-  const hucre = (gun) => gun === 0 ? '<span class="lnum lnum--bos">—</span>' : `<span class="lnum">${gun}</span>`;
+  // Onaylanan gün normal, onay bekleyen gün sarı "+n"
+  const hucre = (gun, bek) => !gun && !bek ? '<span class="lnum lnum--bos">—</span>'
+    : `<span class="lnum">${gun || ''}${bek ? `<i class="bek">+${bek}</i>` : ''}</span>`;
 
   // İsmin yanında gün olarak: yaz · kış · alınan · kalan. Satıra dokununca tarihler açılır.
   const satirlar = db.residents.map((r) => {
@@ -169,8 +186,8 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
         <summary>
           <span class="ldot"></span>
           <span class="lrow-name">${esc(r.short)}</span>
-          ${hucre(o.yaz)}
-          ${hucre(o.kis)}
+          ${hucre(o.yaz, o.bekleyen.yaz)}
+          ${hucre(o.kis, o.bekleyen.kis)}
           <span class="lnum num">${o.toplam}</span>
           <span class="lnum lnum--kalan num">${K.gunSayisi(o.kalan)}</span>
         </summary>
@@ -178,11 +195,10 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
       </details>`;
   }).join('');
 
-  const bekleyen = kayitlar.filter((k) => k.tur === 'yillik' && k.olaganDisi && K.onayDurumu(k, onaylayanlar) === 'bekliyor');
-  const yaklasan = kayitlar
-    .filter((k) => k.tur === 'yillik' && !k.olaganDisi && k.durum !== 'red' && k.donus > bugun)
-    .concat(kayitlar.filter((k) => k.tur === 'yillik' && k.olaganDisi && K.onayDurumu(k, onaylayanlar) === 'onayli' && k.donus > bugun))
-    .sort((a, b) => a.ayrilis.localeCompare(b.ayrilis));
+  const izinKayit = kayitlar.filter((k) => k.tur === 'yillik').sort((a, b) => a.ayrilis.localeCompare(b.ayrilis));
+  const bekleyen = izinKayit.filter((k) => K.onayDurumu(k, onaylayanlar) === 'bekliyor');
+  const yaklasan = izinKayit.filter((k) => K.gecerli(k, onaylayanlar) && k.donus > bugun);
+  const reddedilen = izinKayit.filter((k) => K.onayDurumu(k, onaylayanlar) === 'red' && k.donus > bugun);
 
   const izinKarti = (k) => {
     const r = kisi(db, k.r);
@@ -190,7 +206,8 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
       <div class="rec-top">${kimlik(r)}
         <div class="rec-main"><p class="rec-title">${esc(r.name)}</p>
         <p class="p-sub"><span>${esc(K.aralik(k.ayrilis, K.sonIzinGunu(k)))} · ${K.gunSay(k.ayrilis, k.donus).mesai} gün</span></p></div></div>
-      ${k.olaganDisi ? `<p class="gerekce">Olağan dışı: ${esc(k.gerekce || '')}</p>${onaySatiri(k, onaylayanlar)}` : ''}
+      ${k.olaganDisi ? `<p class="gerekce">Olağan dışı: ${esc(k.gerekce || '')}</p>` : ''}
+      ${K.onayGerekir(k) ? onaySatiri(k, onaylayanlar) : ''}
       <div class="rec-foot">${durumHTML(k, onaylayanlar)}${k.deneme ? '<span class="chip" data-s="haftaSonu">Deneme</span>' : ''}</div>
     </article>`;
   };
@@ -198,13 +215,15 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
   root.innerHTML = `
     ${basHTML('İzinler', `Yıllık izin · ${yil}`, 'İzin başvurusu', 'yillik', kayitlar.some((k) => k.deneme))}
     <p class="kural">Yılda ${kural.yillikGun} gün (hafta sonları sayılmadan <b>${2 * blok} iş günü</b>):
-      yazın ${blok}, kışın ${blok} gün, bölünmeden. Yaz Nisan–Eylül, kış Ekim–Mart${kural.yazAylariVarsayim ? ' (aylar onaylanacak)' : ''}.</p>
+      yazın ${blok}, kışın ${blok} gün, bölünmeden. Yaz Nisan–Eylül, kış Ekim–Mart${kural.yazAylariVarsayim ? ' (aylar onaylanacak)' : ''}.
+      Her izin üç onayla geçerli olur; sarı rakam onay bekliyor.</p>
+    ${bekleyenBolumu(bekleyen, izinKarti)}
     <div class="card ltable">
       <div class="lhead"><span>Asistan · gün</span><span>Yaz</span><span>Kış</span><span>Alınan</span><span>Kalan</span></div>
       ${satirlar}
     </div>
-    ${bekleyen.length ? `<div class="section-title"><h2>Onay bekleyen</h2></div><div class="stack">${bekleyen.map(izinKarti).join('')}</div>` : ''}
-    ${yaklasan.length ? `<div class="section-title"><h2>Yaklaşan izinler</h2></div><div class="stack">${yaklasan.map(izinKarti).join('')}</div>` : ''}`;
+    ${yaklasan.length ? `<div class="section-title"><h2>Yaklaşan izinler</h2></div><div class="stack">${yaklasan.map(izinKarti).join('')}</div>` : ''}
+    ${reddedilen.length ? `<div class="section-title"><h2>Reddedilen</h2></div><div class="stack">${reddedilen.map(izinKarti).join('')}</div>` : ''}`;
 }
 
 /* ============================ Kongre ============================ */
@@ -219,7 +238,7 @@ export function renderKongre(root, { db, kurs, kayitlar, bugun }) {
     ${basHTML('Kongre', 'Kongre katılımı', 'Kongre önerisi', 'kongre', kayitlar.some((k) => k.deneme))}
     <p class="kural">Onay için üç kişinin de onayı gerekir: <b>${onaylayanlar.map((x) => esc(x.ad)).join(' · ')}</b>.
       Resmi izin belgesi onaydan sonra eklenir.</p>
-    ${liste.some((k) => k.deneme) ? '<p class="preview-note">Önizleme: onayları aşağıdaki isimlere dokunarak taklit edebilirsin. Canlıda her onaylayan yalnız kendi onayını verecek.</p>' : ''}
+    ${liste.some((k) => k.deneme) ? '<p class="preview-note">Önizleme: isimlere dokunarak onayı taklit edebilirsin. Canlıda herkes yalnız kendi onayını verecek.</p>' : ''}
     <div class="stack">${liste.length ? liste.map((k) => kayitHTML(db, k, bugun, onaylayanlar)).join('')
       : '<div class="card empty-state"><p class="eyebrow">Henüz öneri yok</p><p>Asistanların kongre önerileri burada onaya sunulur.</p></div>'}</div>`;
 }

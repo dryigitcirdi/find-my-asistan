@@ -7,8 +7,9 @@
 // KURALLAR
 // - Yıllık izin: yılda 14 gün (iş günü olarak 10) = yazın 5 + kışın 5 gün, bölünmez.
 //   Olağan dışı durumda bölünebilir: gerekçe + onay ister.
-// - Kongre ve olağan dışı izin: üç onay (Özer, Yiğit, Serkan). Resmi izin belgesi onaydan
-//   sonra eklenir. Kurs ve normal izinde belge başvuruda zorunlu.
+// - HER başvuru (izin, kurs, kongre) üç onay ister: Özer, Yiğit, Serkan. Onaylanmayan
+//   başvuru panele ve sayımlara girmez. Biri reddederse reddedilir.
+// - Resmi izin belgesi: kurs ve izinde başvuruda zorunlu, kongrede onaydan sonra eklenir.
 import * as S from './schedule.js';
 
 const ANAHTAR = 'asistan-panel/kurs-deneme';
@@ -30,7 +31,8 @@ export function denemeSil() {
 
 /* ---------------- Onay ---------------- */
 
-export const onayGerekir = (k) => k.tur === 'kongre' || Boolean(k.olaganDisi);
+/** Eski tablodan gelen kayıtlar hariç her başvuru onay ister */
+export const onayGerekir = (k) => !k.gecmis;
 
 /** 'bekliyor' · 'onayli' · 'red' · (onay gerektirmeyenlerde kendi durumu) */
 export function onayDurumu(k, onaylayanlar) {
@@ -41,9 +43,9 @@ export function onayDurumu(k, onaylayanlar) {
   return 'bekliyor';
 }
 
-/** Panele ve sayımlara giren kayıtlar */
+/** Panele ve sayımlara giren kayıtlar: yalnız onaylananlar */
 export function gecerli(k, onaylayanlar) {
-  return onayGerekir(k) ? onayDurumu(k, onaylayanlar) === 'onayli' : k.durum !== 'red';
+  return onayDurumu(k, onaylayanlar) === 'onayli';
 }
 
 /** Önizleme: onayı taklit et (boş → onay → red → boş) */
@@ -99,15 +101,20 @@ export function aralik(a, b) {
 export const donem = (tarih, kural) => (kural.yazAylari.includes(Number(tarih.slice(5, 7))) ? 'yaz' : 'kis');
 export const DONEM_ADI = { yaz: 'Yaz', kis: 'Kış' };
 
-/** Bir takvim yılının izin özeti (mesai günü). Hak = 2 blok. */
+/** Bir takvim yılının izin özeti (iş günü). Hak = 2 blok. Onay bekleyenler ayrı sayılır. */
 export function izinOzeti(kayitlar, r, yil, kural, onaylayanlar) {
-  const liste = kayitlar
-    .filter((k) => k.r === r && k.tur === 'yillik' && k.ayrilis.slice(0, 4) === yil && gecerli(k, onaylayanlar))
+  const yilin = kayitlar
+    .filter((k) => k.r === r && k.tur === 'yillik' && k.ayrilis.slice(0, 4) === yil)
     .sort((a, b) => a.ayrilis.localeCompare(b.ayrilis));
-  const gun = { yaz: 0, kis: 0 };
-  for (const k of liste) gun[donem(k.ayrilis, kural)] += gunSay(k.ayrilis, k.donus).mesai;
+  const liste = yilin.filter((k) => gecerli(k, onaylayanlar));
+  const say = (kume) => kume.reduce((g, k) => {
+    g[donem(k.ayrilis, kural)] += gunSay(k.ayrilis, k.donus).mesai;
+    return g;
+  }, { yaz: 0, kis: 0 });
+  const gun = say(liste);
+  const bekleyen = say(yilin.filter((k) => onayDurumu(k, onaylayanlar) === 'bekliyor'));
   const toplam = gun.yaz + gun.kis;
-  return { liste, ...gun, toplam, kalan: 2 * kural.blokMesaiGunu - toplam };
+  return { liste, ...gun, bekleyen, toplam, kalan: 2 * kural.blokMesaiGunu - toplam };
 }
 
 /** Eksi bakiye de olduğu gibi gösterilir: "−2" */
@@ -136,10 +143,10 @@ export function sonIzinGunu(k) {
 
 /** Bir asistanın tamamladığı ve planladığı kurslar */
 export function kursDurumu(kurs, kayitlar, r, bugun) {
-  const kendi = kayitlar.filter((k) => k.r === r && k.tur === 'kurs' && k.durum !== 'red');
+  const kendi = kayitlar.filter((k) => k.r === r && k.tur === 'kurs' && onayDurumu(k, kurs.onaylayanlar) !== 'red');
   const tamam = new Map();
   (kurs.gecmis[r] || []).forEach((ad) => tamam.set(ad, null));          // tarihi bilinmeyen eski kayıt
-  kendi.filter((k) => k.kursBit < bugun).forEach((k) => tamam.set(k.kurs, k));
+  kendi.filter((k) => k.kursBit < bugun && gecerli(k, kurs.onaylayanlar)).forEach((k) => tamam.set(k.kurs, k));
   const planlanan = kendi.filter((k) => k.kursBit >= bugun).sort((a, b) => a.kursBas.localeCompare(b.kursBas));
   return { tamam, planlanan, sayi: kurs.kurslar.filter((ad) => tamam.has(ad)).length };
 }

@@ -16,7 +16,8 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 **Verilen kararlar (08.12.2026):**
 - Yıllık izin yılda 14 gün: 1 yaz + 1 kış haftası (5 mesai günü), bölünmez; olağan dışı
   durumda bölünebilir (gerekçe + onay).
-- Kongre: Özer, Yiğit, Serkan — üçünün de onayı. Biri reddederse reddedilir (varsayım).
+- **Her başvuru (yıllık izin, kurs, kongre) üç onay ister:** Özer, Yiğit, Serkan. Onaylanmayan
+  başvuru panele ve bakiyeye girmez. Biri reddederse reddedilir (varsayım).
 - Eski izin kayıtları (Can'ın 12, Müge'nin yazda 7 günü dahil) **olduğu gibi kalsın**;
   doğru olabilirler. Hata/uyarı olarak işaretleme.
 - Sayım ve gösterim **gün** olarak (hafta değil). Birim: iş günü, yılda 10 (= 14 günlük
@@ -25,13 +26,10 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 
 **Prototipteki varsayımlar (onay bekliyor):**
 - Yaz Nisan–Eylül, kış Ekim–Mart; takvim yılı.
-- Bölünmüş izin de aynı üç kişinin onayına düşer.
-- Kongre ve bölünmüş izinde resmi izin belgesi onaydan SONRA eklenir; kurs ve normal
-  izin haftasında belge başvuruda zorunlu.
-- Kurslarda üç onay yok (belge ekleyince listeye/panele düşer, tabloda kontrol edilir).
+- Resmi izin belgesi: kurs ve izinde başvuruyla birlikte, kongrede onaydan sonra.
 
 **Hâlâ açık:** asistan kodu (başkası adına başvuru), onaylayan kodları, Tahir Koray'ın
-kursları, kursta üç onay gerekip gerekmediği.
+kursları.
 
 Sonraki adım: Apps Script'e başvuru + belge yükleme (özel Drive klasörü), tabloya yazma,
 uygulamanın tablodan okuması. Yeni Drive izni için sahibin bir kez onayı gerekecek.

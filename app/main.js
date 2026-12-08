@@ -105,10 +105,11 @@ function sekmeIsaretle() {
   bar.hidden = false;
   bar.querySelectorAll('[data-tab]').forEach((b) => b.toggleAttribute('data-on', b.dataset.tab === tab));
 
-  // Onay bekleyenler: kongre önerileri ve bölünmüş izin talepleri
+  // Onay bekleyen başvurular, türüne göre sekme rozetinde
   const onaylayanlar = kursVerisi().onaylayanlar;
-  const bekleyen = kayitlar().filter((k) => Kayit.onayGerekir(k) && Kayit.onayDurumu(k, onaylayanlar) === 'bekliyor');
-  const sayi = { kongre: bekleyen.filter((k) => k.tur === 'kongre').length,
+  const bekleyen = kayitlar().filter((k) => Kayit.onayDurumu(k, onaylayanlar) === 'bekliyor');
+  const sayi = { kurslar: bekleyen.filter((k) => k.tur === 'kurs').length,
+                 kongre: bekleyen.filter((k) => k.tur === 'kongre').length,
                  izinler: bekleyen.filter((k) => k.tur === 'yillik').length };
   bar.querySelectorAll('[data-rozet]').forEach((r) => {
     const n = sayi[r.dataset.rozet] || 0;
@@ -143,8 +144,7 @@ function basvuruAc(tur) {
   openBasvuru({
     db: db(), kurs: kursVerisi(), kayitlar: kayitlar(), bugun: today(), tur,
     onSaved: (secilen) => {
-      yenile();                              // panel de yeni kaydı görsün
-      if (secilen === 'kurs') kursSekme = 'liste';
+      yenile();                              // yeni başvuru onay bekleyenlerde görünür
       goTab({ kurs: 'kurslar', kongre: 'kongre', yillik: 'izinler' }[secilen]);
     }
   });

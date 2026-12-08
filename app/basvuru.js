@@ -1,6 +1,6 @@
 // Başvuru formu: kurs · kongre · yıllık izin.
-// Kurs ve normal izin: resmi izin onayının ekran görüntüsü zorunlu.
-// Kongre ve bölünmüş izin: önce üç onay, belge onaydan sonra eklenir.
+// Her başvuru üç onaya gider.
+// Resmi izin ekran görüntüsü: kurs ve izinde zorunlu, kongrede onaydan sonra eklenir.
 import * as S from './schedule.js';
 import * as K from './kayit.js';
 import { open, close, closeBtn } from './sheet.js';
@@ -114,7 +114,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
         <label class="field" data-hafta><span>İzne çıkacağın ilk gün</span><input type="date" name="ilkgun">
           <small>Bu günden itibaren ${blok} iş günü sayılır</small></label>
         <label class="onay-kutu"><input type="checkbox" name="olagandisi">
-          <span>Olağan dışı durum: ${blok} günden farklı ya da bölünmüş izin<small>Üç onay ve gerekçe ister</small></span></label>
+          <span>Olağan dışı durum: ${blok} günden farklı ya da bölünmüş izin<small>Gerekçe yazman gerekir</small></span></label>
         <label class="field" data-gerekce hidden><span>Gerekçe</span><textarea name="gerekce" rows="2" maxlength="300"></textarea></label>
       </div>
 
@@ -125,12 +125,12 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       <p class="calc" data-calc></p>
 
       <div data-belge-alani>${YUKLEME(true)}</div>
-      <p class="belge-sonra" data-belge-sonra hidden>Resmi izin belgesi, üç onay verildikten sonra eklenecek.</p>
+      <p class="belge-sonra" data-belge-sonra hidden>Kongrede resmi izin belgesi, üç onay verildikten sonra eklenecek.</p>
 
       <label class="field"><span>Not (isteğe bağlı)</span><textarea name="not" rows="2" maxlength="200"></textarea></label>
 
       <div class="warns" data-uyarilar></div>
-      <button type="submit" class="btn-primary" disabled>Gönder</button>
+      <button type="submit" class="btn-primary" disabled>Onaya gönder</button>
       <p class="eksik-not" data-eksik></p>
     </form>`);
 
@@ -140,7 +140,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
 
   const olagan = () => secim === 'yillik' && el('olagandisi').checked;
   const haftaModu = () => secim === 'yillik' && !el('olagandisi').checked;
-  const onayli = () => secim === 'kongre' || olagan();       // üç onay gerektiren
+  const belgeSonra = () => secim === 'kongre';              // belge onaydan sonra
 
   function oku() {
     const v = {
@@ -170,15 +170,14 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
     goster('[data-hafta]', haftaModu());
     goster('[data-gerekce]', olagan());
     goster('[data-diger]', secim === 'kurs' && el('kurs').value === DIGER);
-    goster('[data-belge-alani]', !onayli());
-    goster('[data-belge-sonra]', onayli());
+    goster('[data-belge-alani]', !belgeSonra());
+    goster('[data-belge-sonra]', belgeSonra());
     form.querySelectorAll('[data-tur]').forEach((b) => b.toggleAttribute('data-on', b.dataset.tur === secim));
     form.querySelectorAll('[data-etkinlik]').forEach((x) => {
       x.textContent = `${secim === 'kongre' ? 'Kongre' : 'Kurs'} ${x.dataset.etkinlik.toLocaleLowerCase('tr')}`;
     });
     sheet.querySelector('[data-alt]').textContent =
-      onayli() ? 'Üç onaydan sonra resmi izin belgesi eklenir' : 'Resmi izin onayı olmadan gönderilemez';
-    q('button[type="submit"]').textContent = onayli() ? 'Onaya gönder' : 'Başvuruyu gönder';
+      `Üç onay gerekir: ${kurs.onaylayanlar.map((x) => x.ad).join(' · ')}`;
 
     const v = oku();
     const eksik = [], hata = [], uyari = [];
@@ -197,7 +196,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       if (v.ayrilis && v.donus && v.donus <= v.ayrilis) hata.push('İşe dönüş günü, ayrılış gününden sonra olmalı.');
     }
     if (olagan() && v.gerekce.length < 10) eksik.push('gerekçe');
-    if (!onayli() && !belge) eksik.push('izin ekran görüntüsü');
+    if (!belgeSonra() && !belge) eksik.push('izin ekran görüntüsü');
 
     let ozet = '';
     if (v.ayrilis && v.donus && v.donus > v.ayrilis) {
@@ -219,16 +218,19 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
           }).join(', ');
           uyari.push(`Bu tarihlerde nöbetin var: ${liste}. Nöbet değişimi gerekiyor.`);
         }
-        const cakisan = kayitlar.some((k) => k.r === v.r && K.gecerli(k, kurs.onaylayanlar) && k.ayrilis < v.donus && v.ayrilis < k.donus);
-        if (cakisan) uyari.push('Bu tarihlerde zaten bir kaydın var.');
+        const cakisan = kayitlar.some((k) => k.r === v.r && K.onayDurumu(k, kurs.onaylayanlar) !== 'red' && k.ayrilis < v.donus && v.ayrilis < k.donus);
+        if (cakisan) uyari.push('Bu tarihlerde zaten bir kaydın ya da başvurun var.');
 
         if (secim === 'yillik') {
           const o = K.izinOzeti(kayitlar, v.r, v.ayrilis.slice(0, 4), kural, kurs.onaylayanlar);
           const anahtar = K.donem(v.ayrilis, kural);
+          const bekToplam = o.bekleyen.yaz + o.bekleyen.kis;
           if (haftaModu() && o[anahtar] > 0) {
             hata.push(`Bu yıl ${dnm.toLocaleLowerCase('tr')} izninden ${o[anahtar]} gün kullanılmış. Zorunluysa “olağan dışı durum” seçeneğini işaretle.`);
-          } else if (haftaModu() && o.kalan < blok) {
-            hata.push(`Yıllık hakkından ${Math.max(0, o.kalan)} gün kalmış; ${blok} günlük izin alınamıyor.`);
+          } else if (haftaModu() && o.bekleyen[anahtar] > 0) {
+            hata.push(`Bu yılın ${dnm.toLocaleLowerCase('tr')} izni için onay bekleyen başvurun var.`);
+          } else if (haftaModu() && o.kalan - bekToplam < blok) {
+            hata.push(`Yıllık hakkından ${Math.max(0, o.kalan - bekToplam)} gün kalmış; ${blok} günlük izin alınamıyor.`);
           } else if (olagan() && g.mesai > o.kalan) {
             uyari.push(`Yıllık hakkı aşıyor (kalan ${Math.max(0, o.kalan)} gün).`);
           }
@@ -264,8 +266,8 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
         kursBas: etkinlik ? v.etkBas : null, kursBit: etkinlik ? v.etkBit : null,
         ayrilis: v.ayrilis, donus: v.donus, not: v.not,
         olaganDisi: olagan(), gerekce: olagan() ? v.gerekce : null,
-        belge: onayli() ? null : { ad: belge.ad, onizleme: belge.onizleme },
-        onaylar: {}, durum: 'kontrol', zaman: new Date().toISOString(), deneme: true
+        belge: belgeSonra() ? null : { ad: belge.ad, onizleme: belge.onizleme },
+        onaylar: {}, durum: 'bekliyor', zaman: new Date().toISOString(), deneme: true
       });
     } catch {
       q('[data-eksik]').textContent = 'Kaydedilemedi: cihaz deposu dolu olabilir.';
