@@ -153,29 +153,27 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
   const blok = kural.blokMesaiGunu;
   const onaylayanlar = kurs.onaylayanlar;
 
-  const hucre = (gun) => gun === 0 ? '<span class="lnum lnum--bos">—</span>'
-    : gun === blok ? `<span class="lnum lnum--tam">✓</span>`
-    : `<span class="lnum"${gun > blok ? ' data-eksi' : ''}>${gun} gün</span>`;
+  const hucre = (gun) => gun === 0 ? '<span class="lnum lnum--bos">—</span>' : `<span class="lnum">${gun}</span>`;
 
-  // İsmin yanında: yaz haftası · kış haftası · kalan. Satıra dokununca tarihler açılır.
+  // İsmin yanında gün olarak: yaz · kış · alınan · kalan. Satıra dokununca tarihler açılır.
   const satirlar = db.residents.map((r) => {
     const o = K.izinOzeti(kayitlar, r.id, yil, kural, onaylayanlar);
     const tarihler = o.liste.map((k) => {
       const g = K.gunSay(k.ayrilis, k.donus);
       const zaman = k.donus <= bugun ? '' : k.ayrilis <= bugun ? ' · şu an izinde' : ' · yaklaşan';
-      return `<li><span>${esc(K.aralik(k.ayrilis, S.addDays(k.donus, -1)))}<small>${K.DONEM_ADI[K.donem(k.ayrilis, kural)]}${k.olaganDisi ? ' · olağan dışı' : ''}</small></span>
+      return `<li><span>${esc(K.aralik(k.ayrilis, K.sonIzinGunu(k)))}<small>${K.DONEM_ADI[K.donem(k.ayrilis, kural)]}${k.olaganDisi ? ' · olağan dışı' : ''}</small></span>
         <span>${g.mesai} gün${zaman}${k.deneme ? ' · deneme' : ''}</span></li>`;
     }).join('');
     return `
       <details class="lrow" style="--rh:${r.hue}">
         <summary>
-          ${kimlik(r)}
+          <span class="ldot"></span>
           <span class="lrow-name">${esc(r.short)}</span>
           ${hucre(o.yaz)}
           ${hucre(o.kis)}
-          <span class="lnum lnum--kalan"${o.kalan < 0 ? ' data-eksi' : ''}>${esc(K.kalanMetni(o.kalan, blok))}</span>
+          <span class="lnum num">${o.toplam}</span>
+          <span class="lnum lnum--kalan num">${K.gunSayisi(o.kalan)}</span>
         </summary>
-        <p class="p-sub">Kullanılan ${o.toplam} / ${2 * blok} mesai günü</p>
         ${tarihler ? `<ul class="leaves">${tarihler}</ul>` : `<p class="p-sub">${yil} yılında izin kaydı yok.</p>`}
       </details>`;
   }).join('');
@@ -191,7 +189,7 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
     return `<article class="rec" style="--rh:${r.hue}">
       <div class="rec-top">${kimlik(r)}
         <div class="rec-main"><p class="rec-title">${esc(r.name)}</p>
-        <p class="p-sub"><span>${esc(K.aralik(k.ayrilis, S.addDays(k.donus, -1)))} · ${K.gunSay(k.ayrilis, k.donus).mesai} mesai günü</span></p></div></div>
+        <p class="p-sub"><span>${esc(K.aralik(k.ayrilis, K.sonIzinGunu(k)))} · ${K.gunSay(k.ayrilis, k.donus).mesai} gün</span></p></div></div>
       ${k.olaganDisi ? `<p class="gerekce">Olağan dışı: ${esc(k.gerekce || '')}</p>${onaySatiri(k, onaylayanlar)}` : ''}
       <div class="rec-foot">${durumHTML(k, onaylayanlar)}${k.deneme ? '<span class="chip" data-s="haftaSonu">Deneme</span>' : ''}</div>
     </article>`;
@@ -199,10 +197,10 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
 
   root.innerHTML = `
     ${basHTML('İzinler', `Yıllık izin · ${yil}`, 'İzin başvurusu', 'yillik', kayitlar.some((k) => k.deneme))}
-    <p class="kural">Yılda ${kural.yillikGun} gün: <b>1 yaz + 1 kış haftası</b>, her biri ${blok} mesai günü, bölünmez.
-      Yaz Nisan–Eylül, kış Ekim–Mart${kural.yazAylariVarsayim ? ' (aylar onaylanacak)' : ''}.</p>
+    <p class="kural">Yılda ${kural.yillikGun} gün (hafta sonları sayılmadan <b>${2 * blok} iş günü</b>):
+      yazın ${blok}, kışın ${blok} gün, bölünmeden. Yaz Nisan–Eylül, kış Ekim–Mart${kural.yazAylariVarsayim ? ' (aylar onaylanacak)' : ''}.</p>
     <div class="card ltable">
-      <div class="lhead"><span>Asistan</span><span>Yaz</span><span>Kış</span><span>Kalan</span></div>
+      <div class="lhead"><span>Asistan · gün</span><span>Yaz</span><span>Kış</span><span>Alınan</span><span>Kalan</span></div>
       ${satirlar}
     </div>
     ${bekleyen.length ? `<div class="section-title"><h2>Onay bekleyen</h2></div><div class="stack">${bekleyen.map(izinKarti).join('')}</div>` : ''}

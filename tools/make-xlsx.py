@@ -104,7 +104,7 @@ s4_xml = sayfa(s4, [22, 15, 15, 12, 9, 8, 14], don=(1, 1))
 # ---------- 3) İzinler (özet) ----------
 yil = bugun.year
 s3 = [[hucre('A1', f'Yıllık izin özeti · {yil}', BUYUK)],
-      [hucre(f'{kol(i+1)}2', t, BASLIK) for i, t in enumerate(['Asistan', 'Yaz (gün)', 'Kış (gün)', 'Kullanılan', 'Kalan (gün)', 'Uyarı'])]]
+      [hucre(f'{kol(i+1)}2', t, BASLIK) for i, t in enumerate(['Asistan', 'Yaz (gün)', 'Kış (gün)', 'Alınan (gün)', 'Kalan (gün)'])]]
 L = "'İzin Listesi'"
 for j, r in enumerate(sira):
     sat = j + 3
@@ -112,14 +112,12 @@ for j, r in enumerate(sira):
     yz = sum(is_gunu(d(x['from']), d(x['to'])) for x in kendi if donem(d(x['from'])) == 'Yaz')
     ks = sum(is_gunu(d(x['from']), d(x['to'])) for x in kendi if donem(d(x['from'])) == 'Kış')
     kalan = 2 * blok - yz - ks
-    uyari = 'Hak aşıldı' if kalan < 0 else ('Dönemde 5 günden fazla' if max(yz, ks) > blok else '')
     topla = lambda dnm: f'SUMIFS({L}!$D:$D,{L}!$A:$A,A{sat},{L}!$F:$F,{yil},{L}!$E:$E,"{dnm}")'
     s3.append([hucre(f'A{sat}', isim[r]), hucre(f'B{sat}', yz, SAYI, topla('Yaz')), hucre(f'C{sat}', ks, SAYI, topla('Kış')),
                hucre(f'D{sat}', yz + ks, SAYI, f'B{sat}+C{sat}'),
-               hucre(f'E{sat}', kalan, SAYI, f'{2 * blok}-D{sat}'),
-               f'<c r="F{sat}" s="{METIN}" t="str"><f>{escape(f"""IF(E{sat}<0,"Hak aşıldı",IF(OR(B{sat}>{blok},C{sat}>{blok}),"Dönemde {blok} günden fazla",""))""")}</f><v>{escape(uyari)}</v></c>'])
-s3.append([hucre(f'A{len(sira)+4}', f'Yılda {kural["yillikGun"]} gün: 1 yaz + 1 kış haftası ({blok} mesai günü), bölünmez. Yaz Nisan–Eylül, kış Ekim–Mart (aylar onaylanacak).', NOT)])
-s3_xml = sayfa(s3, [22, 11, 11, 12, 12, 26], don=(1, 2))
+               hucre(f'E{sat}', kalan, SAYI, f'{2 * blok}-D{sat}')])
+s3.append([hucre(f'A{len(sira)+4}', f'Yılda {kural["yillikGun"]} gün (iş günü olarak {2 * blok}): yazın {blok}, kışın {blok} gün. Yaz Nisan–Eylül, kış Ekim–Mart (aylar onaylanacak).', NOT)])
+s3_xml = sayfa(s3, [22, 11, 11, 13, 12], don=(1, 2))
 
 # ---------- 5) Kongreler: Excel'den de onaylanabilir ----------
 onaylar = [x['ad'] for x in kurs['onaylayanlar']]

@@ -1,5 +1,5 @@
 // Başvuru formu: kurs · kongre · yıllık izin.
-// Kurs ve normal izin haftası: resmi izin onayının ekran görüntüsü zorunlu.
+// Kurs ve normal izin: resmi izin onayının ekran görüntüsü zorunlu.
 // Kongre ve bölünmüş izin: önce üç onay, belge onaydan sonra eklenir.
 import * as S from './schedule.js';
 import * as K from './kayit.js';
@@ -111,10 +111,10 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       </div>
 
       <div data-for="yillik" class="grup">
-        <label class="field" data-hafta><span>İzin haftası</span><input type="date" name="hafta">
-          <small>Haftanın herhangi bir gününü seç; Pazartesi–Cuma alınır</small></label>
+        <label class="field" data-hafta><span>İzne çıkacağın ilk gün</span><input type="date" name="ilkgun">
+          <small>Bu günden itibaren ${blok} iş günü sayılır</small></label>
         <label class="onay-kutu"><input type="checkbox" name="olagandisi">
-          <span>Olağan dışı durum: izni bölmem gerekiyor<small>Üç onay ve gerekçe ister</small></span></label>
+          <span>Olağan dışı durum: ${blok} günden farklı ya da bölünmüş izin<small>Üç onay ve gerekçe ister</small></span></label>
         <label class="field" data-gerekce hidden><span>Gerekçe</span><textarea name="gerekce" rows="2" maxlength="300"></textarea></label>
       </div>
 
@@ -152,9 +152,10 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       gerekce: el('gerekce').value.trim(), not: el('not').value.trim()
     };
     if (haftaModu()) {
-      const h = el('hafta').value;
-      v.ayrilis = h ? S.weekOf(h)[0] : '';
-      v.donus = h ? S.addDays(v.ayrilis, 7) : '';
+      const ilk = el('ilkgun').value;
+      const b = ilk ? K.izinBlogu(ilk, blok) : null;
+      v.ayrilis = b ? b.ayrilis : '';
+      v.donus = b ? b.donus : '';
     }
     return v;
   }
@@ -189,7 +190,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       if (v.etkBas && v.etkBit && v.etkBit < v.etkBas) hata.push('Bitiş tarihi başlangıçtan önce olamaz.');
     }
     if (haftaModu()) {
-      if (!v.ayrilis) eksik.push('izin haftası');
+      if (!v.ayrilis) eksik.push('ilk izin günü');
     } else {
       if (!v.ayrilis) eksik.push('ayrılış günü');
       if (!v.donus) eksik.push('dönüş günü');
@@ -203,7 +204,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       const g = K.gunSay(v.ayrilis, v.donus);
       const dnm = K.DONEM_ADI[K.donem(v.ayrilis, kural)];
       ozet = haftaModu()
-        ? `<b>${esc(K.aralik(v.ayrilis, S.addDays(v.ayrilis, 4)))}</b> · ${blok} mesai günü · ${dnm.toLocaleLowerCase('tr')} haftası`
+        ? `<b>${esc(K.aralik(v.ayrilis, K.sonIzinGunu(v)))}</b> · ${blok} gün · ${dnm.toLocaleLowerCase('tr')} izni · işe dönüş ${esc(S.formatLongDate(v.donus))}`
         : `<b>${g.mesai}</b> mesai günü · ${g.takvim} takvim günü klinikte yoksun`;
 
       if (secim !== 'yillik' && v.etkBas && v.etkBit && (v.etkBas < v.ayrilis || v.etkBit >= v.donus)) {
@@ -225,9 +226,9 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
           const o = K.izinOzeti(kayitlar, v.r, v.ayrilis.slice(0, 4), kural, kurs.onaylayanlar);
           const anahtar = K.donem(v.ayrilis, kural);
           if (haftaModu() && o[anahtar] > 0) {
-            hata.push(`Bu yıl ${dnm.toLocaleLowerCase('tr')} haftan kullanılmış (${o[anahtar]} gün). Zorunluysa “olağan dışı durum” seçeneğini işaretle.`);
+            hata.push(`Bu yıl ${dnm.toLocaleLowerCase('tr')} izninden ${o[anahtar]} gün kullanılmış. Zorunluysa “olağan dışı durum” seçeneğini işaretle.`);
           } else if (haftaModu() && o.kalan < blok) {
-            hata.push(`Yıllık hakkından ${Math.max(0, o.kalan)} gün kalmış; tam hafta alınamıyor.`);
+            hata.push(`Yıllık hakkından ${Math.max(0, o.kalan)} gün kalmış; ${blok} günlük izin alınamıyor.`);
           } else if (olagan() && g.mesai > o.kalan) {
             uyari.push(`Yıllık hakkı aşıyor (kalan ${Math.max(0, o.kalan)} gün).`);
           }

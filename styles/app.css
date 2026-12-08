@@ -1102,7 +1102,7 @@ body {
 .gerekce { margin: 11px 0 0; font-size: 12.5px; color: var(--text-2); }
 
 /* İzin tablosu: yaz · kış · kalan */
-.lhead, .lrow summary { grid-template-columns: 34px 1fr 52px 52px 74px; }
+.lhead, .lrow summary { grid-template-columns: 9px 1fr 34px 34px 52px 44px; }
 .lnum--bos { color: var(--text-3); }
 .lnum--tam { color: hsl(152 68% 66%); font-weight: 700; }
 .lnum--kalan { font-size: 13.5px; }
@@ -1129,3 +1129,8 @@ body {
 
 /* Hak aşımı her zaman kırmızı görünsün (genel .lnum rengini ezer) */
 .lrow .lnum[data-eksi] { color: hsl(353 90% 72%); font-weight: 700; }
+
+/* İzin tablosu: avatar yerine renk noktası, beş sütun sığsın */
+.ldot { width: 9px; height: 9px; border-radius: 50%; background: hsl(calc(var(--rh) * 1deg) 78% 64%); }
+.lrow summary { padding: 14px 0; }
+.lnum--kalan { font-size: 15.5px; }

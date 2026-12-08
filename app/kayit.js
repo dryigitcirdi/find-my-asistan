@@ -5,10 +5,10 @@
 // servisine, okuma da Drive'daki tabloya bağlanacak; arayüz aynı kalacak.
 //
 // KURALLAR
-// - Yıllık izin: yılda 14 gün = 1 yaz + 1 kış haftası (haftada 5 mesai günü), bölünmez.
+// - Yıllık izin: yılda 14 gün (iş günü olarak 10) = yazın 5 + kışın 5 gün, bölünmez.
 //   Olağan dışı durumda bölünebilir: gerekçe + onay ister.
 // - Kongre ve olağan dışı izin: üç onay (Özer, Yiğit, Serkan). Resmi izin belgesi onaydan
-//   sonra eklenir. Kurs ve normal izin haftasında belge başvuruda zorunlu.
+//   sonra eklenir. Kurs ve normal izinde belge başvuruda zorunlu.
 import * as S from './schedule.js';
 
 const ANAHTAR = 'asistan-panel/kurs-deneme';
@@ -110,11 +110,26 @@ export function izinOzeti(kayitlar, r, yil, kural, onaylayanlar) {
   return { liste, ...gun, toplam, kalan: 2 * kural.blokMesaiGunu - toplam };
 }
 
-/** "1 hafta" · "3 gün" · "2 gün fazla" */
-export function kalanMetni(kalan, blok) {
-  if (kalan < 0) return `${-kalan} gün fazla`;
-  if (kalan === 0) return 'bitti';
-  return kalan % blok === 0 ? `${kalan / blok} hafta` : `${kalan} gün`;
+/** Eksi bakiye de olduğu gibi gösterilir: "−2" */
+export const gunSayisi = (n) => (n < 0 ? `−${-n}` : `${n}`);
+
+/** Seçilen günden başlayan n iş günlük izin: ilk izin günü, son izin günü, işe dönüş */
+export function izinBlogu(bas, n) {
+  let d = bas;
+  while (S.isWeekend(d)) d = S.addDays(d, 1);
+  const ayrilis = d;
+  for (let kalan = n - 1; kalan > 0; ) { d = S.addDays(d, 1); if (!S.isWeekend(d)) kalan--; }
+  let donus = S.addDays(d, 1);
+  while (S.isWeekend(donus)) donus = S.addDays(donus, 1);
+  return { ayrilis, son: d, donus };
+}
+
+/** Listelerde gösterilen son izin günü (araya giren hafta sonu yazılmaz) */
+export function sonIzinGunu(k) {
+  let d = S.addDays(k.donus, -1);
+  if (k.gecmis) return d;                    // eski kayıt: tablodaki tarih aynen gösterilir
+  while (d > k.ayrilis && S.isWeekend(d)) d = S.addDays(d, -1);
+  return d;
 }
 
 /* ---------------- Kurs ---------------- */
