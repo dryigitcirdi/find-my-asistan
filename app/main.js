@@ -1,9 +1,12 @@
 // Uygulama yonlendirme + olay baglama
-import { load, db, opts, hospitalsOrdered } from './data.js';
+import { load, db, opts, hospitalsOrdered, yenile, kursVerisi, kayitlar } from './data.js';
 import { settings, update } from './store.js';
 import * as S from './schedule.js';
 import * as UI from './ui.js';
 import * as Sheet from './sheet.js';
+import { renderKurslar, renderIzinler } from './pages.js';
+import { openBasvuru } from './basvuru.js';
+import * as Kayit from './kayit.js';
 import { KULLANIM_KAYDI } from './config.js';
 
 const params = new URLSearchParams(location.search);
@@ -39,6 +42,8 @@ let panels = [];      // hastane sayfalari
 let active = -1;      // gorunur sayfa
 let timer = null;
 let onDayScreen = false;
+let tab = 'panel';            // alt sekme
+let kursSekme = 'asistan';    // Kurslar ekranındaki görünüm
 
 const pager = () => document.getElementById('pager');
 
@@ -54,6 +59,8 @@ function kullananBildir() {
   const ad = (settings().kullanan || '').trim();
   const hid = settings().homeHospitalId;
   if (!ad || !hid || !KULLANIM_KAYDI) return;
+  // Yerel denemeler gerçek "Kullanıcılar" tablosuna yazmasın
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) return;
 
   const h = db().hospitals.find((x) => x.id === hid);
   const imza = `${ad}|${hid}`;
@@ -90,9 +97,51 @@ function isimSor(devam) {
   setTimeout(() => { try { alan.focus(); } catch { /* yoksay */ } }, 500);
 }
 
+/* ---------------- Alt sekmeler: Panel · İzinler · Kurslar ---------------- */
+
+function sekmeIsaretle() {
+  const bar = document.getElementById('tabbar');
+  if (!bar) return;
+  bar.hidden = false;
+  bar.querySelectorAll('[data-tab]').forEach((b) => b.toggleAttribute('data-on', b.dataset.tab === tab));
+}
+
+function sayfaCiz() {
+  const ctx = { db: db(), kurs: kursVerisi(), kayitlar: kayitlar(), bugun: today(), sekme: kursSekme };
+  if (tab === 'izinler') renderIzinler(document.getElementById('izinler-root'), ctx);
+  else if (tab === 'kurslar') renderKurslar(document.getElementById('kurslar-root'), ctx);
+}
+
+function goTab(ad) {
+  tab = ad;
+  sekmeIsaretle();
+  if (ad === 'panel') {
+    const h = settings().homeHospitalId;
+    if (db().hospitals.some((x) => x.id === h)) goDay(h); else goHospitals();
+    return;
+  }
+  onDayScreen = false;
+  stopTicking();
+  sayfaCiz();
+  UI.setTone('pick', null);
+  UI.showScreen(ad);
+}
+
+function basvuruAc(tur) {
+  openBasvuru({
+    db: db(), kurs: kursVerisi(), kayitlar: kayitlar(), bugun: today(), tur,
+    onSaved: (secilen) => {
+      yenile();                              // panel de yeni kaydı görsün
+      if (secilen === 'kurs') kursSekme = 'liste';
+      goTab(secilen === 'kurs' ? 'kurslar' : 'izinler');
+    }
+  });
+}
+
 /* ---------------- Hastane seçim ekranı ---------------- */
 
 function goHospitals() {
+  tab = 'panel'; sekmeIsaretle();
   onDayScreen = false;
   stopTicking();
   // Ana hastane yalnızca ilk açılışta burada belirlenir; sonrasında Ayarlar'dan.
@@ -108,6 +157,7 @@ function goHospitals() {
 /* ---------------- Yatay kaydırmalı hastane sayfaları ---------------- */
 
 function goDay(hospitalId) {
+  tab = 'panel'; sekmeIsaretle();
   const d = db();
   const sirali = hospitalsOrdered();
   const index = Math.max(0, sirali.findIndex((h) => h.id === hospitalId));
@@ -247,6 +297,22 @@ async function kendiniOnar(err) {
     on('btn-grid', goHospitals);
     on('btn-grid-2', goHospitals);
     on('btn-settings', openSettings);
+
+    document.querySelectorAll('#tabbar [data-tab]').forEach((b) =>
+      b.addEventListener('click', () => goTab(b.dataset.tab)));
+    for (const id of ['izinler-root', 'kurslar-root']) {
+      const kok = document.getElementById(id);
+      if (!kok) continue;
+      kok.addEventListener('click', (e) => {
+        const basvur = e.target.closest('[data-basvuru]');
+        if (basvur) { basvuruAc(basvur.dataset.basvuru); return; }
+        const s = e.target.closest('[data-sekme]');
+        if (s) { kursSekme = s.dataset.sekme; sayfaCiz(); return; }
+        if (e.target.closest('[data-deneme-sil]')) {
+          Kayit.denemeSil(); yenile(); sayfaCiz();
+        }
+      });
+    }
 
     const ac = () => {
       const last = params.get('h') || settings().homeHospitalId;

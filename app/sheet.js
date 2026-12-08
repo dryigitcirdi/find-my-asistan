@@ -22,7 +22,7 @@ function ensureRoot() {
   return root;
 }
 
-function open(html, onClose) {
+export function open(html, onClose) {
   const r = ensureRoot();
   onCloseCb = onClose || null;
   r.querySelector('.sheet').innerHTML = `<div class="sheet-grab"></div>${html}`;
@@ -44,7 +44,7 @@ export function close() {
   }, 420);
 }
 
-const closeBtn = `<button class="sheet-close" aria-label="Kapat">
+export const closeBtn = `<button class="sheet-close" aria-label="Kapat">
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
        stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 
@@ -87,6 +87,7 @@ export function openResident(db, residentId, date, opts) {
       <div class="stat"><b class="num">${sum.dutyCount}</b><span>Nöbet</span></div>
       <div class="stat"><b class="num">${sum.offCount}</b><span>Nöbet ertesi</span></div>
       <div class="stat"><b class="num">${sum.leaveCount}</b><span>İzin günü</span></div>
+      <div class="stat"><b class="num">${sum.courseCount}</b><span>Kurs günü</span></div>
     </div>
 
     ${total ? `

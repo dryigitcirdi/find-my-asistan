@@ -51,6 +51,7 @@ export const STATUS = {
   mesaide:      { id: 'mesaide',      label: 'Mesaide',      present: true,  tone: 'calm'  },
   nobetErtesi:  { id: 'nobetErtesi',  label: 'Nöbet ertesi', present: false, tone: 'off'   },
   izinli:       { id: 'izinli',       label: 'Yıllık izin',  present: false, tone: 'off'   },
+  kurs:         { id: 'kurs',         label: 'Kursta',       present: false, tone: 'off'   },
   rotasyon:     { id: 'rotasyon',     label: 'Rotasyonda',   present: false, tone: 'away'  },
   haftaSonu:    { id: 'haftaSonu',    label: 'Hafta sonu',   present: false, tone: 'quiet' }
 };
@@ -89,7 +90,7 @@ export function residentDay(db, residentId, date, opts = {}) {
 
   // Hafta sonu, dis rotasyondan once gelir: o gun zaten kimse mesaide degil.
   let status;
-  if (leave) status = STATUS.izinli;
+  if (leave) status = leave.type === 'kurs' ? STATUS.kurs : STATUS.izinli;
   else if (duty) status = STATUS.nobetci;
   else if (post) status = STATUS.nobetErtesi;
   else if (weekend && !settings.weekendShift) status = STATUS.haftaSonu;
@@ -111,6 +112,8 @@ export function residentDay(db, residentId, date, opts = {}) {
     leaveTime,
     // Kaynak tabloda ayni gun hem nobet hem nobet ertesi izin yaziyorsa
     conflict: Boolean(duty && post),
+    // İzin/kurs tarihine denk gelen nöbet — değişim yapılmadıysa açık kalır
+    nobetCakismasi: Boolean(duty && leave),
     // Nobet ertesi izin gercekten listelenmis mi?
     nextDayOff: postCallOn(db, residentId, addDays(date, 1), settings).off
   };
@@ -142,12 +145,12 @@ export function hospitalDay(db, hospitalId, date, opts = {}) {
     };
   });
 
-  const order = { nobetci: 0, mesaide: 1, nobetErtesi: 2, izinli: 3, rotasyon: 4, haftaSonu: 5 };
+  const order = { nobetci: 0, mesaide: 1, nobetErtesi: 2, kurs: 3, izinli: 3, rotasyon: 4, haftaSonu: 5 };
   rows.sort((a, b) => (order[a.status.id] - order[b.status.id]) || a.residentId.localeCompare(b.residentId));
 
   const kadro = rows.filter((r) => r.basedHere);
   const onSite = rows.filter((r) => r.onSiteDay);
-  const onDuty = rows.filter((r) => r.dutyHere);
+  const onDuty = rows.filter((r) => r.dutyHere && !r.leave);
 
   // Hafta sonu beklenen mevcut = o gun nobetci olanlar
   const expected = restDay ? onDuty.length : kadro.length;
@@ -199,6 +202,7 @@ export function monthSummary(db, residentId, month, opts = {}) {
     dutyCount: cells.filter((c) => c.duty).length,
     offCount: cells.filter((c) => c.status.id === 'nobetErtesi').length,
     leaveCount: cells.filter((c) => c.status.id === 'izinli').length,
+    courseCount: cells.filter((c) => c.status.id === 'kurs').length,
     byHospital: cells.reduce((acc, c) => {
       if (c.duty) acc[c.duty.h] = (acc[c.duty.h] || 0) + 1;
       return acc;

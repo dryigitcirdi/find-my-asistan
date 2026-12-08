@@ -3,6 +3,26 @@
 > Bu dosya **oturum kesilirse kaldığı yerden devam** edebilmek için var.
 > Yeni bir Claude Code oturumu açıldığında önce `CLAUDE.md` + bu dosya okunur.
 
+## Kurs ve izin takibi — TASLAK (08.12.2026, dal `kurs-izin`, YAYINLANMADI)
+Çalışma kopyası: `~/Desktop/cod/asistan-panel-kurs` (git worktree). Ana klasör `main`de
+kalıyor, çünkü senkron görevi oradaki her şeyi commit'leyip yayınlıyor.
+Önizleme: `.claude/launch.json` → `asistan-kurs` (port 4174).
+
+Yapılan: alt sekmeler (Panel · İzinler · Kurslar), başvuru formu (belge zorunlu, nöbet
+çakışması uyarısı), panelde "Kursta" durumu (mor), `data/kurs.json` (18 kurs + Excel
+katılımları + 5 yıllık izin), `tools/make-xlsx.py` (taslak Excel).
+Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
+
+**Kullanıcıdan beklenen kararlar** (bunlar netleşmeden servis yazılmayacak):
+1. Onay akışı: belge yeterli mi, yoksa tabloda "Onayla" şart mı?
+2. Yıllık hak kaç gün, sayım mesai günü mü takvim günü mü, resmi tatil düşsün mü?
+3. Yıllık izinde de ekran görüntüsü zorunlu mu?
+4. Asistan kodu olsun mu (başkası adına başvuru engeli)?
+5. Tahir Koray Excel'de yoktu — kursları doldurulacak mı?
+
+Sonraki adım: Apps Script'e başvuru + belge yükleme (özel Drive klasörü), tabloya yazma,
+uygulamanın tablodan okuması. Yeni Drive izni için sahibin bir kez onayı gerekecek.
+
 ## Durum: CANLI — https://dryigitcirdi.github.io/find-my-asistan/
 
 Yayına alındı 13.09.2026. Güncelleme: `git push` yeterli (Pages otomatik derler).

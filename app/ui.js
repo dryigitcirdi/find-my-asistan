@@ -1,5 +1,6 @@
 // Render katmani — DOM uretir, is mantigi schedule.js'te.
 import * as S from './schedule.js';
+import * as K from './kayit.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
@@ -148,6 +149,8 @@ function subtitle(db, p, hospitalId) {
     bits.push('dün nöbet tuttu');
   } else if (p.status.id === 'izinli') {
     bits.push(`${S.formatLongDate(p.leave.from)} – ${S.formatLongDate(p.leave.to)}`);
+  } else if (p.status.id === 'kurs') {
+    bits.push(p.leave.kurs, K.aralik(p.leave.from, p.leave.to));
   } else if (p.status.id === 'rotasyon') {
     bits.push(`${db.rotationNames[p.rotation.name] || p.rotation.name} rotasyonunda`);
   }
@@ -156,7 +159,7 @@ function subtitle(db, p, hospitalId) {
     const other = db.hospitals.find((h) => h.id === p.duty.h);
     if (other) bits.unshift(`nöbeti ${locative(other.name)}`);
   }
-  if (p.rotation && p.status.id !== 'rotasyon' && p.status.id !== 'izinli') {
+  if (p.rotation && !['rotasyon', 'izinli', 'kurs'].includes(p.status.id)) {
     bits.push(`${db.rotationNames[p.rotation.name] || p.rotation.name} rotasyonunda`);
   }
   if (p.visiting) {
@@ -180,6 +183,8 @@ function tomorrowHTML(db, residentId, date, opts, hospitalId) {
     extra = 'izinli, gelmiyor';
   } else if (t.status.id === 'rotasyon') {
     extra = db.rotationNames[t.rotation.name] || t.rotation.name;
+  } else if (t.status.id === 'kurs') {
+    extra = t.leave.kurs;
   }
   return `<div class="tomorrow">
     <span>Yarın</span>
@@ -202,7 +207,8 @@ function outlookHTML(db, residentId, date, opts, label) {
     const sebep = [...new Set(w.yok.map((x) => x.why))];
     bits.push(`<b>hiç yok</b>${sebep.length === 1 ? ' · ' + sebep[0].toLocaleLowerCase('tr') : ''}`);
   } else if (w.yok.length) {
-    bits.push(`<b>${liste(w.yok)}</b> yok`);
+    const kurstaMi = w.yok.every((x) => x.why === 'Kursta');
+    bits.push(`<b>${liste(w.yok)}</b> yok${kurstaMi ? ' (kursta)' : ''}`);
   }
   if (w.erken.length) bits.push(`<b>${liste(w.erken)}</b> ${w.erken[0].at}’da çıkar`);
   return `<p class="outlook">${label} ${bits.length ? bits.join(' · ') : '<b>tam gün</b> burada'}</p>`;
@@ -222,6 +228,7 @@ function personHTML(db, p, hospitalId, wd, np, date, opts, leadId) {
             <span class="chip" data-s="${p.status.id}">${p.status.label}</span>
             ${leadId === r.id ? '<span class="chip" data-lead>Sorumlu</span>' : ''}
             ${p.conflict ? '<span class="chip" data-warn>Veri çakışması</span>' : ''}
+            ${p.nobetCakismasi ? '<span class="chip" data-warn>Nöbet çakışması</span>' : ''}
             ${subs.map((x) => `<span>${esc(x)}</span>`).join('<i class="dotsep"></i>')}
           </p>
         </span>
@@ -384,6 +391,7 @@ function weekCardHTML(db, hospitalId, anchor, opts, label, today, showLegend) {
         <b><i style="background:hsl(152 55% 50% / .4)"></i>Mesaide</b>
         <b><i style="background:linear-gradient(180deg,hsl(34 92% 64%) ${gap}%,hsl(152 55% 50% / .42) ${gap}%)"></i>Nöbetçi · ${wd0.dutyLeave}’da çıkar</b>
         <b><i style="background:linear-gradient(180deg,hsl(353 82% 60%),hsl(347 78% 50%))"></i>Nöbet ertesi · yok</b>
+        <b><i style="background:linear-gradient(180deg,hsl(268 68% 62%),hsl(262 62% 52%))"></i>Kursta · yok</b>
         <b><i style="background:repeating-linear-gradient(125deg,hsl(200 60% 62% / .5) 0 4px,transparent 4px 8px)"></i>Yıllık izin</b>
         <b><i style="background:repeating-linear-gradient(125deg,rgba(255,255,255,.25) 0 3px,transparent 3px 7px)"></i>Rotasyonda</b>
       </div>` : ''}

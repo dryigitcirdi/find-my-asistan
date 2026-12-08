@@ -1,17 +1,31 @@
 import { settings } from './store.js';
+import * as K from './kayit.js';
 
 // Veri dosyasini yukler. Kullanici duzeltmesi yok: kadro, rotasyon, nobet ve
 // mesai duzeni Drive'dan geliyor ve herkes ayni veriyi gormeli.
 let raw = null;
+let kurs = null;
 
 export async function load() {
   if (!raw) {
-    const res = await fetch(new URL('../data/schedule.json', import.meta.url), { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`Veri yüklenemedi (${res.status})`);
-    raw = await res.json();
+    const al = async (yol) => {
+      const res = await fetch(new URL(yol, import.meta.url), { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`Veri yüklenemedi (${res.status})`);
+      return res.json();
+    };
+    [raw, kurs] = await Promise.all([al('../data/schedule.json'), al('../data/kurs.json')]);
+    yenile();
   }
   return raw;
 }
+
+/** Kurs ve izin kayıtları değişince durum motorunun izin listesini yeniden kur */
+export function yenile() {
+  raw.leaves = K.izinSatirlari(K.tumKayitlar(kurs));
+}
+
+export const kursVerisi = () => kurs;
+export const kayitlar = () => K.tumKayitlar(kurs);
 
 export const db = () => raw;
 

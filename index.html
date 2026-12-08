@@ -96,6 +96,10 @@
     <p class="foot" id="pick-foot"></p>
   </section>
 
+  <!-- ========== İzinler ve Kurslar ========== -->
+  <section class="screen" data-screen="izinler"><div id="izinler-root"></div></section>
+  <section class="screen" data-screen="kurslar"><div id="kurslar-root"></div></section>
+
 </main>
 
 <!-- ========== 2. Hastane sayfaları (yatay kaydırmalı) ========== -->
@@ -129,6 +133,18 @@
   <div class="pager" id="pager"></div>
 </section>
 
+
+<nav class="tabbar" id="tabbar" hidden>
+  <button type="button" data-tab="panel" data-on>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/></svg>
+    <span>Panel</span></button>
+  <button type="button" data-tab="izinler">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+    <span>İzinler</span></button>
+  <button type="button" data-tab="kurslar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 8.5 12 13l9.5-4.5L12 4Z"/><path d="M6.5 10.8V15c1.4 1.5 3.4 2.3 5.5 2.3s4.1-.8 5.5-2.3v-4.2M21.5 8.5V14"/></svg>
+    <span>Kurslar</span></button>
+</nav>
 
 <script type="module" src="app/main.js"></script>
 </body>

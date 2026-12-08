@@ -13,7 +13,8 @@ const SHELL = [
   './styles/app.css',
   './app/main.js', './app/ui.js', './app/sheet.js', './app/config.js',
   './app/schedule.js', './app/data.js', './app/store.js',
-  './data/schedule.json',
+  './app/kayit.js', './app/pages.js', './app/basvuru.js',
+  './data/schedule.json', './data/kurs.json',
   './assets/icon-180.png', './assets/icon-192.png', './assets/icon-512.png'
 ];
 

@@ -1,0 +1,80 @@
+{
+  "kurslar": [
+    "Temel Bilimler ve Araştırma Okulu",
+    "Temel Ortopedik Travma Kursu",
+    "AO Temel Travma Kursu",
+    "AO Travma İleri Kursu",
+    "Temel Omurga Kursu",
+    "ÇOD Kalça Kursu",
+    "ÇOD Ayak ve Ayak Bileği Sorunları Kursu",
+    "ÇOD Travma Kursu",
+    "ÇOD Nöromusküler Hastalıklar Kursu",
+    "TUSYAD Temel Artroskopi Kursu",
+    "Kemik ve Yumuşak Doku Tümörleri Temel Kursu",
+    "Temel Artroplasti Kursu",
+    "Temel El Cerrahisi Kursu",
+    "İleri El Cerrahisi Kursu",
+    "TOD Eurospine Modül Kursları",
+    "Ayak ve Ayak Bileği Cerrahisi Kursu",
+    "Deformite Eğitim Toplantısı",
+    "ODCD Omuz Artroskopisi Kursu"
+  ],
+  "gecmis": {
+    "mk": [
+      "Temel Bilimler ve Araştırma Okulu",
+      "ÇOD Travma Kursu",
+      "TUSYAD Temel Artroskopi Kursu",
+      "Temel Artroplasti Kursu",
+      "Deformite Eğitim Toplantısı"
+    ],
+    "ma": [
+      "Temel Bilimler ve Araştırma Okulu",
+      "Kemik ve Yumuşak Doku Tümörleri Temel Kursu"
+    ],
+    "moc": [
+      "Temel Artroplasti Kursu"
+    ],
+    "ty": [
+      "ÇOD Travma Kursu",
+      "TUSYAD Temel Artroskopi Kursu",
+      "Temel Artroplasti Kursu"
+    ],
+    "ce": [
+      "ÇOD Ayak ve Ayak Bileği Sorunları Kursu",
+      "ÇOD Travma Kursu",
+      "Temel Artroplasti Kursu"
+    ]
+  },
+  "excelde_yok": [
+    "tky"
+  ],
+  "izinHakki": 20,
+  "izinHakkiVarsayim": true,
+  "izinler": [
+    {
+      "r": "mk",
+      "from": "2026-09-07",
+      "to": "2026-09-11"
+    },
+    {
+      "r": "mk",
+      "from": "2026-09-17",
+      "to": "2026-09-18"
+    },
+    {
+      "r": "ce",
+      "from": "2026-03-06",
+      "to": "2026-03-14"
+    },
+    {
+      "r": "ce",
+      "from": "2026-09-07",
+      "to": "2026-09-11"
+    },
+    {
+      "r": "ce",
+      "from": "2026-10-16",
+      "to": "2026-10-16"
+    }
+  ]
+}
