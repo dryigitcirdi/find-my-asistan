@@ -42,7 +42,7 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 **Hâlâ açık:** asistan kodu (başkası adına başvuru), onaylayan kodları, Tahir Koray'ın
 kursları.
 
-### Başvuru servisi (ekran görüntüleri Drive'a) — kod hazır, sahibin onayını bekliyor
+### Başvuru servisi (ekran görüntüleri Drive'a) — BAĞLANDI (08.12), gerçek deneme bekliyor
 - Drive › Üniversite › Asistan takip: **İzin ve Kurslar** tablosu
   (`1MWlM1HXRPbU2il_XiBJaFsHjs3xyc5gCB0W-80j-7Cg`) ve **İzin Onay Screenshotları** klasörü
   (`1y3ekGpHIruUl7MNGEEr00WTxlK9YddJt`). İkisini de sahibi ve Serkan (görüntüleme) görüyor.
@@ -50,10 +50,14 @@ kursları.
   scriptId `1fSik8BV2WC9OBqSusbdivi064pyXyLpqFuhsmjn-zTRlcwbUPg5px6Rj`. 08.12'de yüklendi.
   Güncelleme: `cd basvuru-servisi && npx @google/clasp@3.0.6-alpha push --force`
   (`.clasp.json` depoda yok; `pull` Kod.js kopyası indirir, silinmezse işlevler çiftlenir).
-- **Kullanıcının yapacağı (bir kez):** editörde `kurulum` → Çalıştır → izin ver (asistan
-  kodları günlükte); Dağıt › Yeni dağıtım › Web uygulaması › Erişim: Herkes.
-- Sonra: dağıtım adresini `app/config.js` → `BASVURU_SERVISI`'ne yaz (boşken önizleme modu),
-  gerçek bir denemeyle klasörü ve tabloyu kontrol et.
+- Kullanıcı `kurulum`u çalıştırıp dağıttı. Dağıtım
+  `AKfycbwnl0WS9EZFK8MS4BmmNt7FRmLCEqpAtD6S_y_Tjb7xjfk8KJbKidXsAZp8fPEqZqgc0g` (sürüm 2);
+  adres `app/config.js` → `BASVURU_SERVISI` (yalnız bu dalda). Güncelleme: `push --force` +
+  `update-deployment <id>` (adres ve erişim korunuyor). Tablonun saat dilimi GMT, gönderim
+  zamanı betikte İstanbul saatiyle yazılıyor.
+- Doğrulandı: oturumsuz GET/POST yanıt veriyor, yanlış kod reddediliyor, tarayıcıdan
+  erişiliyor. **Kalan:** kullanıcının gerçek kodla bir deneme başvurusu; sonra klasör ve
+  tablo kontrolü, deneme satırı/dosyasının silinmesi (onayla).
 - Her asistanın kendi 6 haneli kodu var (uygulama herkese açık olduğu için); kodlar yalnız
   Betik Özellikleri'nde.
 

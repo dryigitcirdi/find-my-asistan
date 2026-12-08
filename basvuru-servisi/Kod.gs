@@ -97,7 +97,7 @@ function basvuruKaydet(v) {
 
   const satir = s.getLastRow() + 1;
   s.getRange(satir, 1, 1, 18).setValues([[
-    no, new Date(), asistan, TURLER[v.tur], ad,
+    no, simdi(), asistan, TURLER[v.tur], ad,
     etkinlik ? (v.sertifika ? 'Sertifikalı' : 'Sertifikasız') : '', metin(v.hoca, 60),
     (etkinlik && tarih(v.kursBas)) || '', (etkinlik && tarih(v.kursBit)) || '',
     ayrilis, donus, mesaiGunu(ayrilis, donus), metin(v.gerekce, 300), metin(v.not, 200),
@@ -184,6 +184,11 @@ function satirBul(s, no) {
 function metin(x, uzunluk) {
   const t = String(x == null ? '' : x).replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, uzunluk);
   return /^[=+\-@]/.test(t) ? "'" + t : t;
+}
+
+/** Tablonun saat dilimi ne olursa olsun İstanbul saati yazılsın */
+function simdi() {
+  return Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm');
 }
 
 function tarih(x) {

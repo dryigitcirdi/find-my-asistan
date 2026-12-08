@@ -11,4 +11,5 @@ export const KULLANIM_KAYDI =
 // "İzin ve Kurslar" tablosuna, izin onayı ekran görüntüsünü Drive'daki
 // "İzin Onay Screenshotları" klasörüne yazar.
 // BOŞSA uygulama önizleme modundadır: hiçbir şey gönderilmez.
-export const BASVURU_SERVISI = '';
+export const BASVURU_SERVISI =
+  'https://script.google.com/macros/s/AKfycbwnl0WS9EZFK8MS4BmmNt7FRmLCEqpAtD6S_y_Tjb7xjfk8KJbKidXsAZp8fPEqZqgc0g/exec';
