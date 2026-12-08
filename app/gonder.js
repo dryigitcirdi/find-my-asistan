@@ -1,9 +1,24 @@
-// Başvuruyu servise gönderir. Servis adresi boşsa uygulama yalnız bu cihazda çalışır.
+// Servisle konuşur: başvuru/onay gönderir, ortak listeyi çeker.
+// Servis adresi boşsa uygulama yalnız bu cihazda çalışır (önizleme).
 import { BASVURU_SERVISI } from './config.js';
 
 export const servisAcik = () => !!BASVURU_SERVISI;
 
 const BAGLANTI = 'Gönderilemedi. İnternet bağlantını kontrol edip tekrar dene.';
+
+/** Tablodaki başvurular (belge, not ve gerekçe gelmez) */
+export async function listeAl() {
+  const dur = new AbortController();
+  const sayac = setTimeout(() => dur.abort(), 20000);
+  try {
+    const yanit = await fetch(`${BASVURU_SERVISI}?islem=liste`, { signal: dur.signal, cache: 'no-store' });
+    const sonuc = await yanit.json();
+    if (!sonuc.ok || !Array.isArray(sonuc.kayitlar)) throw new Error('liste alınamadı');
+    return sonuc.kayitlar;
+  } finally {
+    clearTimeout(sayac);
+  }
+}
 
 export async function gonder(veri) {
   const dur = new AbortController();

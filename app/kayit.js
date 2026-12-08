@@ -1,8 +1,8 @@
 // Kurs, toplantı ve izin kayıtları — veri katmanı.
 //
-// ÖNİZLEME AŞAMASI: yeni başvurular yalnızca bu cihazda (localStorage) tutulur,
-// hiçbir yere gönderilmez. Sistem onaylanınca denemeEkle/denemeGuncelle Apps Script
-// servisine, okuma da Drive'daki tabloya bağlanacak; arayüz aynı kalacak.
+// Servis bağlıyken yeni başvurular ve onaylar Drive'daki tablodadır; uygulama oradan okur
+// ("ortak liste", son hâli cihazda da saklanır). Servis adresi boşsa ÖNİZLEME: başvurular
+// yalnız bu cihazda (localStorage) tutulur, onay dokunarak taklit edilir.
 //
 // KURALLAR
 // - Yıllık izin: yılda 14 gün (iş günü olarak 10) = yazın 5 + kışın 5 gün, bölünmez.
@@ -32,6 +32,27 @@ export function denemeGuncelle(id, degisim) {
 }
 export function denemeSil() {
   try { localStorage.removeItem(ANAHTAR); } catch { /* gizli sekme */ }
+}
+
+/* ---------------- Ortak liste (tablodan) ---------------- */
+
+const ORTAK = 'asistan-panel/ortak';
+let ortak = null;   // null: önizleme, cihazdaki deneme kayıtları geçerli
+
+export function ortakBaslat() {
+  try { ortak = JSON.parse(localStorage.getItem(ORTAK) || '[]'); } catch { ortak = []; }
+}
+export function ortakAyarla(liste) {
+  ortak = liste;
+  try { localStorage.setItem(ORTAK, JSON.stringify(liste)); } catch { /* gizli sekme */ }
+}
+export const ortakMi = () => ortak !== null;
+export const ortakHam = () => JSON.stringify(ortak);
+
+/** Tabloya elle yazılmış satırda etkinlik tarihi boş olabilir: izin aralığı esas alınır */
+function tamamla(k) {
+  if (k.tur === 'yillik') return k;
+  return { ...k, kurs: k.kurs || 'Adsız', kursBas: k.kursBas || k.ayrilis, kursBit: k.kursBit || S.addDays(k.donus, -1) };
 }
 
 /* ---------------- Onay ---------------- */
@@ -72,7 +93,7 @@ export function tumKayitlar(kurs) {
     id: `g${i}`, r: x.r, tur: 'yillik', ayrilis: x.from, donus: S.addDays(x.to, 1),
     durum: 'onayli', gecmis: true
   }));
-  return [...eski, ...denemeKayitlari()];
+  return [...eski, ...(ortak ? ortak.map(tamamla) : denemeKayitlari())];
 }
 
 /** Durum motorunun beklediği izin biçimi (to dahil) */
@@ -150,14 +171,41 @@ export function sonIzinGunu(k) {
   return d;
 }
 
-/* ---------------- Kurs ---------------- */
+/* ---------------- Katılım: kim hangi kursa, toplantıya gitti ---------------- */
 
-/** Bir asistanın tamamladığı ve planladığı kurslar */
-export function kursDurumu(kurs, kayitlar, r, bugun) {
-  const kendi = kayitlar.filter((k) => k.r === r && k.tur === 'kurs' && onayDurumu(k, kurs.onaylayanlar) !== 'red');
-  const tamam = new Map();
-  (kurs.gecmis[r] || []).forEach((ad) => tamam.set(ad, null));          // tarihi bilinmeyen eski kayıt
-  kendi.filter((k) => k.kursBit < bugun && gecerli(k, kurs.onaylayanlar)).forEach((k) => tamam.set(k.kurs, k));
-  const planlanan = kendi.filter((k) => k.kursBit >= bugun).sort((a, b) => a.kursBas.localeCompare(b.kursBas));
-  return { tamam, planlanan, sayi: kurs.kurslar.filter((ad) => tamam.has(ad)).length };
+const anahtarAdi = (ad) => ad.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
+const ONCELIK = { tamam: 3, plan: 2, bek: 1 };
+
+/**
+ * Satır = bir kurs (ada göre) ya da toplantı (ad + yıl: yıllık kongreler ayrı satır).
+ * kisiler[asistan] = { d, k, hepsi: [{ d, k }] }; d en ileri durum, hepsi her katılım.
+ * tamam: yapıldı (eski Excel kaydında k yok) · plan: onaylı, henüz bitmedi · bek: onay bekliyor.
+ * Reddedilen başvuru görünmez.
+ */
+export function katilim(kurs, kayitlar, bugun) {
+  const satirlar = new Map();
+  const satir = (tur, ad, yil = '') => {
+    const id = `${tur}|${anahtarAdi(ad)}|${yil}`;
+    if (!satirlar.has(id)) {
+      satirlar.set(id, { tur, ad: ad.trim(), yil, temel: tur === 'kurs' && kurs.kurslar.includes(ad), son: '', kisiler: {} });
+    }
+    return satirlar.get(id);
+  };
+  const ekle = (s, r, d, k) => {
+    const x = s.kisiler[r] || (s.kisiler[r] = { d, k, hepsi: [] });
+    if (ONCELIK[d] > ONCELIK[x.d]) Object.assign(x, { d, k });
+    else if (ONCELIK[d] === ONCELIK[x.d] && !x.k) x.k = k;
+    if (!k) return;
+    x.hepsi.push({ d, k });
+    if (k.kursBas > s.son) s.son = k.kursBas;
+  };
+  kurs.kurslar.forEach((ad) => satir('kurs', ad));
+  Object.entries(kurs.gecmis).forEach(([r, adlar]) => adlar.forEach((ad) => ekle(satir('kurs', ad), r, 'tamam', null)));
+  kayitlar.filter((k) => k.tur !== 'yillik').forEach((k) => {
+    const onay = onayDurumu(k, kurs.onaylayanlar);
+    if (onay === 'red') return;
+    const d = onay !== 'onayli' ? 'bek' : k.kursBit < bugun ? 'tamam' : 'plan';
+    ekle(satir(k.tur, k.kurs, k.tur === 'toplanti' ? k.kursBas.slice(0, 4) : ''), k.r, d, k);
+  });
+  return [...satirlar.values()];
 }

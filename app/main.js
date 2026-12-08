@@ -1,11 +1,12 @@
 // Uygulama yonlendirme + olay baglama
-import { load, db, opts, hospitalsOrdered, yenile, kursVerisi, kayitlar } from './data.js';
+import { load, db, opts, hospitalsOrdered, yenile, kursVerisi, kayitlar, ortakCek, listeHatasi } from './data.js';
 import { settings, update } from './store.js';
 import * as S from './schedule.js';
 import * as UI from './ui.js';
 import * as Sheet from './sheet.js';
 import { renderKurslar, renderIzinler, renderToplanti } from './pages.js';
 import { openBasvuru, openBelgeEkle } from './basvuru.js';
+import { openOnay } from './onay.js';
 import * as Kayit from './kayit.js';
 import { KULLANIM_KAYDI } from './config.js';
 
@@ -43,7 +44,8 @@ let active = -1;      // gorunur sayfa
 let timer = null;
 let onDayScreen = false;
 let tab = 'panel';            // alt sekme
-let kursSekme = 'asistan';    // Kurslar ekranındaki görünüm
+let kursSekme = 'genel';      // Kurslar ekranındaki görünüm
+let bekleyenAcik = false;     // Kurslar ekranında "onay bekleyen" açık mı
 
 const pager = () => document.getElementById('pager');
 
@@ -119,15 +121,28 @@ function sekmeIsaretle() {
 }
 
 function sayfaCiz() {
-  const ctx = { db: db(), kurs: kursVerisi(), kayitlar: kayitlar(), bugun: today(), sekme: kursSekme };
+  const ctx = { db: db(), kurs: kursVerisi(), kayitlar: kayitlar(), bugun: today(), sekme: kursSekme,
+    bekleyenAcik, listeHatasi: listeHatasi() };
   if (tab === 'izinler') renderIzinler(document.getElementById('izinler-root'), ctx);
   else if (tab === 'kurslar') renderKurslar(document.getElementById('kurslar-root'), ctx);
   else if (tab === 'toplanti') renderToplanti(document.getElementById('toplanti-root'), ctx);
 }
 
+/** Ortak liste değiştiyse görünen ekranı ve rozetleri yeniden çiz */
+function listeyiTazele(zorla) {
+  ortakCek(zorla).then((gerekli) => {
+    if (!gerekli) return;
+    // Ad/hastane sorulan ilk açılış ekranlarında çubuk gizli kalmalı
+    if (!document.getElementById('tabbar').hidden) sekmeIsaretle();
+    if (tab !== 'panel') sayfaCiz();
+    else if (onDayScreen) goDay(panels[active] ? panels[active].h.id : settings().homeHospitalId);
+  });
+}
+
 function goTab(ad) {
   tab = ad;
   sekmeIsaretle();
+  listeyiTazele();
   if (ad === 'panel') {
     const h = settings().homeHospitalId;
     if (db().hospitals.some((x) => x.id === h)) goDay(h); else goHospitals();
@@ -145,6 +160,7 @@ function basvuruAc(tur) {
     db: db(), kurs: kursVerisi(), kayitlar: kayitlar(), bugun: today(), tur,
     onSaved: (secilen) => {
       yenile();                              // yeni başvuru onay bekleyenlerde görünür
+      if (secilen === 'kurs') bekleyenAcik = true;
       goTab({ kurs: 'kurslar', toplanti: 'toplanti', yillik: 'izinler' }[secilen]);
     }
   });
@@ -316,6 +332,9 @@ async function kendiniOnar(err) {
       const kok = document.getElementById(id);
       if (!kok) continue;
       kok.addEventListener('click', (e) => {
+        // <details> açık/kapalı bilgisi yeniden çizimde kaybolmasın
+        const ozet = e.target.closest('[data-bekleyen]');
+        if (ozet) { bekleyenAcik = !ozet.parentElement.open; return; }
         const basvur = e.target.closest('[data-basvuru]');
         if (basvur) { basvuruAc(basvur.dataset.basvuru); return; }
         const s = e.target.closest('[data-sekme]');
@@ -323,9 +342,18 @@ async function kendiniOnar(err) {
         // Onay ve belge: değişiklikten sonra panel ve rozetler de tazelensin
         const tazele = () => { yenile(); sekmeIsaretle(); sayfaCiz(); };
         const onay = e.target.closest('[data-onay]');
-        if (onay) { Kayit.onayDondur(onay.dataset.id, onay.dataset.onay); tazele(); return; }
+        if (onay) {
+          if (!Kayit.ortakMi()) { Kayit.onayDondur(onay.dataset.id, onay.dataset.onay); tazele(); return; }
+          const kayit = kayitlar().find((k) => k.id === onay.dataset.id);
+          if (kayit) openOnay({ db: db(), kurs: kursVerisi(), kayit, kim: onay.dataset.onay, onSaved: tazele });
+          return;
+        }
         const be = e.target.closest('[data-belge-ekle]');
-        if (be) { openBelgeEkle(be.dataset.belgeEkle, tazele); return; }
+        if (be) {
+          const kayit = kayitlar().find((k) => k.id === be.dataset.belgeEkle);
+          if (kayit) openBelgeEkle(kayit, tazele);
+          return;
+        }
         if (e.target.closest('[data-deneme-sil]')) {
           Kayit.denemeSil(); tazele();
         }
@@ -337,6 +365,7 @@ async function kendiniOnar(err) {
       if (db().hospitals.some((h) => h.id === last)) goDay(last); else goHospitals();
     };
     if (settings().kullanan) { ac(); kullananBildir(); } else { isimSor(ac); }
+    listeyiTazele(true);
   } catch (err) {
     await kendiniOnar(err);
     return;
@@ -348,6 +377,7 @@ async function kendiniOnar(err) {
   let lastDate = today();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
+    listeyiTazele();
     if (today() !== lastDate) {                 // gün değişmiş
       lastDate = today();
       if (onDayScreen) goDay(panels[active] ? panels[active].h.id : settings().homeHospitalId);

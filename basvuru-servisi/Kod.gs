@@ -3,11 +3,14 @@
  * "İzin ve Kurslar" tablosuna bağlı betik (tabloda: Uzantılar › Apps Script).
  *
  * Uygulamadan gelen başvuruyu tablonun "Başvurular" sayfasına yazar, izin onayı ekran
- * görüntüsünü Drive › Asistan takip › "İzin Onay Screenshotları" klasörüne kaydeder.
- * Dosyaların paylaşımına dokunmaz: klasörü kim görüyorsa o görür. Hiçbir şey okutmaz.
+ * görüntüsünü Drive › Asistan takip › "İzin Onay Screenshotları" klasörüne kaydeder,
+ * üç onaylayanın kararını tabloya işler. Dosyaların paylaşımına dokunmaz.
  *
- * Uygulama herkese açık olduğu için her asistanın kendi kodu vardır; kodsuz hiçbir şey
- * yazılmaz. Kodlar yalnız Betik Özellikleri'nde durur, bu dosyada ve depoda yoktur.
+ * KİM NEYİ GÖRÜR: uygulama herkese açık. `?islem=liste` herkese asistan, kurs/toplantı,
+ * tarih, sorumlu hoca ve onay durumunu verir; ekran görüntüsü, not ve gerekçe VERİLMEZ.
+ * KİM NEYİ YAZAR: başvuruyu yalnız asistanın kendi kodu, onayı yalnız o onaylayanın kendi
+ * kodu yazdırır; ekran görüntüsünü yalnız onay kodu açar. Kodlar yalnız Betik
+ * Özellikleri'nde durur, bu dosyada ve depoda yoktur.
  *
  * İLK KURULUM: editörde `kurulum` işlevini bir kez çalıştır, sonra web uygulaması olarak dağıt.
  */
@@ -19,41 +22,53 @@ const ASISTANLAR = {
   tky: 'Tahir Koray Yozgatlı', mk: 'Müge Kıraç', ma: 'Metehan Akdağ',
   moc: 'Mehmet Oğuz Çolak', ty: 'Tarık Yılmaz', ce: 'Can Eser'
 };
+const ONAYLAYANLAR = { ozer: 'Özer', yigit: 'Yiğit', serkan: 'Serkan' };   // sırasıyla P, Q, R sütunları
+const KARARLAR = { onay: 'Onay', red: 'Red', geri: '' };
 const TURLER = { kurs: 'Kurs', toplanti: 'Toplantı', yillik: 'Yıllık izin' };
 const BASLIKLAR = ['No', 'Gönderim zamanı', 'Asistan', 'Tür', 'Kurs / toplantı', 'Sertifika', 'Sorumlu hoca',
   'Başlangıç', 'Bitiş', 'Ayrılış', 'İşe dönüş', 'Mesai günü', 'Olağan dışı gerekçesi', 'Not',
   'İzin onayı ekran görüntüsü', 'Özer (Onay/Red)', 'Yiğit (Onay/Red)', 'Serkan (Onay/Red)', 'Durum'];
 const BELGE_SUTUNU = 15;
+const ILK_ONAY_SUTUNU = 16;
 const EN_BUYUK = 6 * 1024 * 1024;   // gelen isteğin üst sınırı
 
 /* ---------------- Kurulum (editörden bir kez) ---------------- */
 
-/** İzinleri alır, tablo sayfasını kurar, asistan kodlarını üretip günlüğe yazar */
+/** İzinleri alır, tablo sayfasını kurar, kodları üretip günlüğe yazar. Tekrarı kod değiştirmez. */
 function kurulum() {
   const klasor = DriveApp.getFolderById(KLASOR_ID);
   const s = sayfa();
   const ozel = PropertiesService.getScriptProperties();
-  const kodlar = Object.keys(ASISTANLAR).map((r) => {
-    let kod = ozel.getProperty('KOD_' + r);
-    if (!kod) { kod = yeniKod(); ozel.setProperty('KOD_' + r, kod); }
-    return ASISTANLAR[r] + ': ' + kod;
-  });
+  const kodAl = (anahtarAdi, uzunluk) => {
+    let kod = ozel.getProperty(anahtarAdi);
+    if (!kod) { kod = yeniKod(uzunluk); ozel.setProperty(anahtarAdi, kod); }
+    return kod;
+  };
+  const asistanlar = Object.keys(ASISTANLAR).map((r) => ASISTANLAR[r] + ': ' + kodAl('KOD_' + r, 6));
+  const onaycilar = Object.keys(ONAYLAYANLAR).map((k) => ONAYLAYANLAR[k] + ': ' + kodAl('ONAY_' + k, 8));
   console.log('Klasör: ' + klasor.getName() + ' · Sayfa: ' + s.getName() +
-    '\n\nAsistan kodları (herkese yalnız kendininkini gönder):\n' + kodlar.join('\n'));
+    '\n\nAsistan kodları (herkese yalnız kendininkini gönder):\n' + asistanlar.join('\n') +
+    '\n\nONAY kodları (yalnız ilgili kişiye; bu kodla onay verilir ve izin belgesi açılır):\n' + onaycilar.join('\n'));
 }
 
-function yeniKod() {
+function yeniKod(uzunluk) {
   const harf = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // 0/O, 1/I/L karışmasın
   const hex = Utilities.getUuid().replace(/-/g, '');
   let kod = '';
-  for (let i = 0; i < 6; i++) kod += harf[parseInt(hex.substr(i * 5, 5), 16) % harf.length];
+  for (let i = 0; i < uzunluk; i++) kod += harf[parseInt(hex.substr(i * 4, 4), 16) % harf.length];
   return kod;
 }
 
 /* ---------------- Web uygulaması ---------------- */
 
-function doGet() {
-  return cikti({ ok: true, servis: 'Find My Asistan — başvuru' });   // kayıt göstermez
+function doGet(e) {
+  try {
+    if (e && e.parameter && e.parameter.islem === 'liste') return cikti({ ok: true, kayitlar: liste() });
+    return cikti({ ok: true, servis: 'Find My Asistan — başvuru' });
+  } catch (err) {
+    console.error(err);
+    return cikti({ ok: false, hata: 'Liste alınamadı.' });
+  }
 }
 
 function doPost(e) {
@@ -61,14 +76,24 @@ function doPost(e) {
     const ham = (e && e.postData && e.postData.contents) || '';
     if (ham.length > EN_BUYUK) throw hata('Görsel çok büyük.');
     const v = JSON.parse(ham || '{}');
-    if (!kodDogru(v.r, v.kod)) throw hata('Kod hatalı. Sana verilen kişisel kodu yaz.');
+    const onayIslemi = v.islem === 'onay' || v.islem === 'belgeGor';
+    if (onayIslemi && !kodDogru(ONAYLAYANLAR, 'ONAY_', v.kim, v.kod)) {
+      throw hata('Onay kodu hatalı. Bu onayı yalnız kodun sahibi verebilir.');
+    }
+    if (!onayIslemi && !kodDogru(ASISTANLAR, 'KOD_', v.r, v.kod)) {
+      throw hata('Kod hatalı. Sana verilen kişisel kodu yaz.');
+    }
+    if (v.islem === 'belgeGor') return cikti(belgeGetir(v));   // yalnız okuma, kilit gerekmez
 
     const kilit = LockService.getScriptLock();
     kilit.waitLock(20000);
     try {
-      if (v.islem === 'basvuru') return cikti(basvuruKaydet(v));
-      if (v.islem === 'belge') return cikti(belgeEkle(v));
-      throw hata('Bilinmeyen işlem.');
+      let sonuc;
+      if (v.islem === 'basvuru') sonuc = basvuruKaydet(v);
+      else if (v.islem === 'belge') sonuc = belgeEkle(v);
+      else if (v.islem === 'onay') sonuc = onayVer(v);
+      else throw hata('Bilinmeyen işlem.');
+      return cikti(Object.assign({ ok: true }, sonuc, { kayitlar: liste() }));
     } finally {
       kilit.releaseLock();
     }
@@ -81,7 +106,7 @@ function doPost(e) {
 function basvuruKaydet(v) {
   const s = sayfa();
   const no = basvuruNo(v.id);
-  if (satirBul(s, no)) return { ok: true, tekrar: true };   // yeniden gönderim satırı çoğaltmaz
+  if (satirBul(s, no)) return { tekrar: true };   // yeniden gönderim satırı çoğaltmaz
 
   if (!TURLER[v.tur]) throw hata('Başvuru türü geçersiz.');
   const etkinlik = v.tur !== 'yillik';
@@ -104,7 +129,7 @@ function basvuruKaydet(v) {
     dosya ? dosya.getUrl() : 'onaydan sonra eklenecek', '', '', ''
   ]]);
   s.getRange(satir, 19).setFormula(durumFormulu(s, satir));
-  return { ok: true };
+  return {};
 }
 
 /** Toplantı: onaylar çıktıktan sonra eklenen belge */
@@ -118,7 +143,75 @@ function belgeEkle(v) {
   const ayrilis = Utilities.formatDate(new Date(h[9]), 'Europe/Istanbul', 'yyyy-MM-dd');
   const dosya = belgeYaz(v.belge, [ayrilis, h[2], h[3], h[4], no]);
   s.getRange(satir, BELGE_SUTUNU).setValue(dosya.getUrl());
-  return { ok: true };
+  return {};
+}
+
+/** Onaylayanın kararı kendi sütununa yazılır: onay · red · geri (boşalt) */
+function onayVer(v) {
+  if (!Object.prototype.hasOwnProperty.call(KARARLAR, v.karar)) throw hata('Karar geçersiz.');
+  const s = sayfa();
+  const satir = satirBul(s, basvuruNo(v.id));
+  if (!satir) throw hata('Başvuru tabloda bulunamadı.');
+  s.getRange(satir, ILK_ONAY_SUTUNU + Object.keys(ONAYLAYANLAR).indexOf(v.kim)).setValue(KARARLAR[v.karar]);
+  return {};
+}
+
+/** Onaylayan karar vermeden önce izin ekran görüntüsünü görsün; klasörün paylaşımı değişmez */
+function belgeGetir(v) {
+  const s = sayfa();
+  const satir = satirBul(s, basvuruNo(v.id));
+  if (!satir) throw hata('Başvuru tabloda bulunamadı.');
+  const m = /\/d\/([\w-]+)/.exec(String(s.getRange(satir, BELGE_SUTUNU).getValue()));
+  if (!m) throw hata('Bu başvuruda henüz belge yok.');
+  const dosya = DriveApp.getFileById(m[1]);
+  const ust = dosya.getParents();
+  if (!ust.hasNext() || ust.next().getId() !== KLASOR_ID) throw hata('Belge klasörde bulunamadı.');
+  return { ok: true, belge: 'data:image/jpeg;base64,' + Utilities.base64Encode(dosya.getBlob().getBytes()) };
+}
+
+/* ---------------- Herkese açık liste ---------------- */
+
+/** Ekran görüntüsü, not ve olağan dışı gerekçesi bilerek yok */
+function liste() {
+  const tablo = SpreadsheetApp.openById(TABLO_ID);
+  const s = tablo.getSheetByName(SAYFA);
+  if (!s || s.getLastRow() < 2) return [];
+  const dilim = tablo.getSpreadsheetTimeZone();
+  return s.getRange(2, 1, s.getLastRow() - 1, 18).getValues().map((h) => acikKayit(h, dilim)).filter(Boolean);
+}
+
+function acikKayit(h, dilim) {
+  const bul = (sozluk, deger) => Object.keys(sozluk).find((k) => sozluk[k] === String(deger).trim());
+  const r = bul(ASISTANLAR, h[2]);
+  const tur = bul(TURLER, h[3]);
+  const ayrilis = gun(h[9], dilim);
+  const donus = gun(h[10], dilim);
+  if (!h[0] || !r || !tur || !ayrilis || !donus || donus <= ayrilis) return null;   // yarım satır gösterilmez
+  const etkinlik = tur !== 'yillik';
+  const onaylar = {};
+  Object.keys(ONAYLAYANLAR).forEach((k, i) => {
+    const d = String(h[ILK_ONAY_SUTUNU - 1 + i]).trim().toLowerCase();
+    if (d === 'onay' || d === 'red') onaylar[k] = d;
+  });
+  return {
+    id: String(h[0]), r, tur,
+    kurs: etkinlik ? String(h[4]).trim() : null,
+    sertifika: etkinlik && h[5] ? String(h[5]).trim() === 'Sertifikalı' : null,
+    hoca: String(h[6]).trim() || null,
+    kursBas: etkinlik ? gun(h[7], dilim) : null,
+    kursBit: etkinlik ? gun(h[8], dilim) : null,
+    ayrilis, donus,
+    olaganDisi: !!String(h[12]).trim(),
+    belgeVar: /^https:/.test(String(h[14])),
+    onaylar
+  };
+}
+
+/** Hücredeki tarih → 'yyyy-MM-dd'; elle yazılmış gg.aa.yyyy de kabul edilir */
+function gun(x, dilim) {
+  if (Object.prototype.toString.call(x) === '[object Date]') return Utilities.formatDate(x, dilim, 'yyyy-MM-dd');
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(x).trim());
+  return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : null;
 }
 
 /* ---------------- Yardımcılar ---------------- */
@@ -161,9 +254,9 @@ function durumFormulu(s, satir) {
     `IF(AND(${p}="Onay"${a}${q}="Onay"${a}${r}="Onay")${a}"Onaylandı"${a}"Onay bekliyor"))`;
 }
 
-function kodDogru(r, kod) {
-  if (!Object.prototype.hasOwnProperty.call(ASISTANLAR, r)) return false;
-  const beklenen = PropertiesService.getScriptProperties().getProperty('KOD_' + r);
+function kodDogru(kisiler, onEk, kim, kod) {
+  if (!Object.prototype.hasOwnProperty.call(kisiler, kim)) return false;
+  const beklenen = PropertiesService.getScriptProperties().getProperty(onEk + kim);
   return !!beklenen && String(kod || '').trim().toUpperCase() === beklenen;
 }
 

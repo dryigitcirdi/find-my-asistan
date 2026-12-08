@@ -7,7 +7,8 @@ const DEFAULTS = {
   homeHospitalId: null,
   kullanan: null,       // paneli kullanan kişinin adı — kim kullanıyor görünürlüğü için
   asistanId: null,      // başvuruda en son seçilen asistan
-  kod: null             // başvuru servisi için asistanın kişisel kodu
+  kod: null,            // başvuru servisi için asistanın kişisel kodu
+  onayKodlari: null     // bu cihazda onay veren kişinin kodu: { yigit: '…' }
 };
 
 function read() {

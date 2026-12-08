@@ -312,8 +312,9 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       gonderiliyor = true;
       dugme.disabled = true;
       dugme.textContent = 'Gönderiliyor…';
+      let sonuc;
       try {
-        await gonder({
+        sonuc = await gonder({
           islem: 'basvuru', kod, id: no, r: kayit.r, tur, ad: kayit.kurs, sertifika: kayit.sertifika,
           hoca: kayit.hoca, kursBas: kayit.kursBas, kursBit: kayit.kursBit, ayrilis: kayit.ayrilis,
           donus: kayit.donus, gerekce: kayit.gerekce, not: kayit.not, belge: belgeSonra() ? null : belge.tam
@@ -326,14 +327,14 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
         return;
       }
       update({ kod });
-      kayit.gonderildi = true;
-    }
-
-    try {
-      K.denemeEkle(kayit);
-    } catch {
-      q('[data-eksik]').textContent = 'Kaydedilemedi: cihaz deposu dolu olabilir.';
-      return;
+      if (sonuc.kayitlar) K.ortakAyarla(sonuc.kayitlar);   // kayıt artık tablodan okunuyor
+    } else {
+      try {
+        K.denemeEkle(kayit);
+      } catch {
+        q('[data-eksik]').textContent = 'Kaydedilemedi: cihaz deposu dolu olabilir.';
+        return;
+      }
     }
     update({ asistanId: v.r });
     close();
@@ -344,11 +345,11 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
 }
 
 /** Üç onay çıktıktan sonra resmi izin belgesini ekleme */
-export function openBelgeEkle(id, onSaved) {
+export function openBelgeEkle(kayit, onSaved) {
   let belge = null;
   let gonderiliyor = false;
-  const kayit = K.denemeKayitlari().find((k) => k.id === id) || {};
-  const yolla = servisAcik() && kayit.gonderildi;
+  const id = kayit.id;
+  const yolla = servisAcik() && K.ortakMi();
   const sheet = open(`
     <div class="sheet-head">
       <div><h2>İzin belgesi</h2><p class="p-sub"><span>Resmi izin onayının ekran görüntüsü</span></p></div>
@@ -376,8 +377,9 @@ export function openBelgeEkle(id, onSaved) {
       uyari.innerHTML = '';
       dugme.disabled = true;
       dugme.textContent = 'Gönderiliyor…';
+      let sonuc;
       try {
-        await gonder({ islem: 'belge', kod, id, r: kayit.r, belge: belge.tam });
+        sonuc = await gonder({ islem: 'belge', kod, id, r: kayit.r, belge: belge.tam });
       } catch (hata) {
         gonderiliyor = false;
         dugme.textContent = 'Belgeyi kaydet';
@@ -386,8 +388,10 @@ export function openBelgeEkle(id, onSaved) {
         return;
       }
       update({ kod });
+      if (sonuc.kayitlar) K.ortakAyarla(sonuc.kayitlar);
+    } else {
+      K.denemeGuncelle(id, { belge: { ad: belge.ad, onizleme: belge.onizleme } });
     }
-    K.denemeGuncelle(id, { belge: { ad: belge.ad, onizleme: belge.onizleme } });
     close();
     onSaved();
   });
