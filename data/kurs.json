@@ -102,22 +102,18 @@
       "ad": "Serkan"
     }
   ],
-  "hocaKaynak": "AVESİS (avesis.acibadem.edu.tr) · Ortopedi ve Travmatoloji akademik kadrosu, 08.12.2026",
+  "hocaKaynak": "acibadem.edu.tr · Tıp Fakültesi, Ortopedi ve Travmatoloji AD sayfası, 08.12.2026",
   "hocalar": [
-    {
-      "ad": "Ahmet Alanay",
-      "unvan": "Prof. Dr."
-    },
     {
       "ad": "Barış Kocaoğlu",
       "unvan": "Prof. Dr."
     },
     {
-      "ad": "Fatih Dikici",
+      "ad": "Ahmet Alanay",
       "unvan": "Prof. Dr."
     },
     {
-      "ad": "Göksel Dikmen",
+      "ad": "Fatih Dikici",
       "unvan": "Prof. Dr."
     },
     {
@@ -126,10 +122,6 @@
     },
     {
       "ad": "İsmail Kerem Bilsel",
-      "unvan": "Prof. Dr."
-    },
-    {
-      "ad": "İsmail Metin Türkmen",
       "unvan": "Prof. Dr."
     },
     {
@@ -142,6 +134,10 @@
     },
     {
       "ad": "Korhan Özkan",
+      "unvan": "Prof. Dr."
+    },
+    {
+      "ad": "Mustafa Çıtak",
       "unvan": "Prof. Dr."
     },
     {
@@ -177,6 +173,10 @@
       "unvan": "Dr. Öğr. Üyesi"
     },
     {
+      "ad": "Yiğit Umur Cırdı",
+      "unvan": "Dr. Öğr. Üyesi"
+    },
+    {
       "ad": "Altuğ Yücekul",
       "unvan": "Öğr. Gör. Dr."
     },
@@ -185,11 +185,11 @@
       "unvan": "Öğr. Gör. Dr."
     },
     {
-      "ad": "Samih Altarabichi",
-      "unvan": "Öğr. Gör. Dr."
+      "ad": "Göksel Dikmen",
+      "unvan": "Prof. Dr."
     },
     {
-      "ad": "Yiğit Umur Cırdı",
+      "ad": "Samih Tarabichi",
       "unvan": "Öğr. Gör. Dr."
     }
   ]

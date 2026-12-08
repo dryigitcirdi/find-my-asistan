@@ -27,9 +27,11 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 - "Kongre" yerine **"Toplantı"** (büyük kongre olması şart değil; hocanın yanında gidilen
   küçük toplantılar da var).
 - Kurs ve toplantıda **Sertifikalı / Sertifikasız** seçimi.
-- Başvuruda **sorumlu hoca**, kayar listeden. Liste `data/kurs.json` → `hocalar` (22 kişi),
-  kaynak AVESİS Ortopedi kadrosu (`avesis.acibadem.edu.tr/unitreport/reports?unitId=110310`,
-  "Researchers" sekmesi), 08.12.2026. Üniversitenin bölüm sayfasında kadro listesi yok.
+- Başvuruda **sorumlu hoca**, kayar listeden. Liste `data/kurs.json` → `hocalar` (22 kişi).
+  **Esas kaynak bölüm sayfası** (kullanıcı gösterdi, 08.12.2026):
+  `acibadem.edu.tr/akademik/lisans/tip-fakultesi/bolumler/cerrahi-tip-bilimleri/ortopedi-ve-travmatoloji-ad`
+  Sayfa yalnız tarayıcıda tam okunuyor (otomatik sayfa çekme listeyi görmüyor). AVESİS'teki
+  kadro bu sayfayla uyuşmuyor, kullanma.
 
 **Prototipteki varsayımlar (onay bekliyor):**
 - Yaz Nisan–Eylül, kış Ekim–Mart; takvim yılı.
@@ -38,8 +40,7 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 - Sertifikasız katılım da temel kurs sayımına giriyor.
 
 **Hâlâ açık:** asistan kodu (başkası adına başvuru), onaylayan kodları, Tahir Koray'ın
-kursları. AVESİS Müge Kıraç'ı "Dr. Öğr. Üyesi" gösteriyor ama uygulamada asistan; hoca
-listesine alınmadı (kullanıcıya soruldu).
+kursları.
 
 Sonraki adım: Apps Script'e başvuru + belge yükleme (özel Drive klasörü), tabloya yazma,
 uygulamanın tablodan okuması. Yeni Drive izni için sahibin bir kez onayı gerekecek.
