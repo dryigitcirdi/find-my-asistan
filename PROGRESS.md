@@ -42,7 +42,7 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 **Hâlâ açık:** asistan kodu (başkası adına başvuru), onaylayan kodları, Tahir Koray'ın
 kursları.
 
-### Başvuru servisi (ekran görüntüleri Drive'a) — BAĞLANDI (08.12), gerçek deneme bekliyor
+### Başvuru servisi (ekran görüntüleri Drive'a) — ÇALIŞIYOR (08.12 gerçek denemeyle)
 - Drive › Üniversite › Asistan takip: **İzin ve Kurslar** tablosu
   (`1MWlM1HXRPbU2il_XiBJaFsHjs3xyc5gCB0W-80j-7Cg`) ve **İzin Onay Screenshotları** klasörü
   (`1y3ekGpHIruUl7MNGEEr00WTxlK9YddJt`). İkisini de sahibi ve Serkan (görüntüleme) görüyor.
@@ -55,9 +55,12 @@ kursları.
   adres `app/config.js` → `BASVURU_SERVISI` (yalnız bu dalda). Güncelleme: `push --force` +
   `update-deployment <id>` (adres ve erişim korunuyor). Tablonun saat dilimi GMT, gönderim
   zamanı betikte İstanbul saatiyle yazılıyor.
-- Doğrulandı: oturumsuz GET/POST yanıt veriyor, yanlış kod reddediliyor, tarayıcıdan
-  erişiliyor. **Kalan:** kullanıcının gerçek kodla bir deneme başvurusu; sonra klasör ve
-  tablo kontrolü, deneme satırı/dosyasının silinmesi (onayla).
+- Doğrulandı: oturumsuz GET/POST yanıt veriyor, yanlış kod reddediliyor. 08.12 14:46'da
+  kullanıcı gerçek kodla deneme gönderdi: satır (İstanbul saati, "Onay bekliyor"),
+  klasördeki görsel ve uygulamadaki "Tabloda" etiketi doğru.
+- Deneme satırı `d1796730258772` ve görseli tabloda/klasörde duruyor; onay okuma adımını
+  denemek için kullanılabilir, sonra silinecek (onayla). Drive bağlantısı o dosyayı
+  silemiyor görünüyor (canTrash: false) — görseli kullanıcı siler.
 - Her asistanın kendi 6 haneli kodu var (uygulama herkese açık olduğu için); kodlar yalnız
   Betik Özellikleri'nde.
 
