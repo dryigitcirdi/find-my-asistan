@@ -138,10 +138,9 @@ function belgeEkle(v) {
   const no = basvuruNo(v.id);
   const satir = satirBul(s, no);
   if (!satir) throw hata('Başvuru tabloda bulunamadı.');
-  const h = s.getRange(satir, 1, 1, 10).getValues()[0];
+  const h = s.getRange(satir, 1, 1, 10).getDisplayValues()[0];
   if (h[2] !== ASISTANLAR[v.r]) throw hata('Bu başvuru başka bir asistana ait.');
-  const ayrilis = Utilities.formatDate(new Date(h[9]), 'Europe/Istanbul', 'yyyy-MM-dd');
-  const dosya = belgeYaz(v.belge, [ayrilis, h[2], h[3], h[4], no]);
+  const dosya = belgeYaz(v.belge, [gun(h[9]), h[2], h[3], h[4], no]);
   s.getRange(satir, BELGE_SUTUNU).setValue(dosya.getUrl());
   return {};
 }
@@ -173,19 +172,18 @@ function belgeGetir(v) {
 
 /** Ekran görüntüsü, not ve olağan dışı gerekçesi bilerek yok */
 function liste() {
-  const tablo = SpreadsheetApp.openById(TABLO_ID);
-  const s = tablo.getSheetByName(SAYFA);
+  const s = SpreadsheetApp.openById(TABLO_ID).getSheetByName(SAYFA);
   if (!s || s.getLastRow() < 2) return [];
-  const dilim = tablo.getSpreadsheetTimeZone();
-  return s.getRange(2, 1, s.getLastRow() - 1, 18).getValues().map((h) => acikKayit(h, dilim)).filter(Boolean);
+  // Her hücre tabloda GÖRÜNDÜĞÜ gibi okunur (aşağıda `gun`)
+  return s.getRange(2, 1, s.getLastRow() - 1, 18).getDisplayValues().map(acikKayit).filter(Boolean);
 }
 
-function acikKayit(h, dilim) {
+function acikKayit(h) {
   const bul = (sozluk, deger) => Object.keys(sozluk).find((k) => sozluk[k] === String(deger).trim());
   const r = bul(ASISTANLAR, h[2]);
   const tur = bul(TURLER, h[3]);
-  const ayrilis = gun(h[9], dilim);
-  const donus = gun(h[10], dilim);
+  const ayrilis = gun(h[9]);
+  const donus = gun(h[10]);
   if (!h[0] || !r || !tur || !ayrilis || !donus || donus <= ayrilis) return null;   // yarım satır gösterilmez
   const etkinlik = tur !== 'yillik';
   const onaylar = {};
@@ -198,8 +196,8 @@ function acikKayit(h, dilim) {
     kurs: etkinlik ? String(h[4]).trim() : null,
     sertifika: etkinlik && h[5] ? String(h[5]).trim() === 'Sertifikalı' : null,
     hoca: String(h[6]).trim() || null,
-    kursBas: etkinlik ? gun(h[7], dilim) : null,
-    kursBit: etkinlik ? gun(h[8], dilim) : null,
+    kursBas: etkinlik ? gun(h[7]) : null,
+    kursBit: etkinlik ? gun(h[8]) : null,
     ayrilis, donus,
     olaganDisi: !!String(h[12]).trim(),
     belgeVar: /^https:/.test(String(h[14])),
@@ -207,10 +205,12 @@ function acikKayit(h, dilim) {
   };
 }
 
-/** Hücredeki tarih → 'yyyy-MM-dd'; elle yazılmış gg.aa.yyyy de kabul edilir */
-function gun(x, dilim) {
-  if (Object.prototype.toString.call(x) === '[object Date]') return Utilities.formatDate(x, dilim, 'yyyy-MM-dd');
-  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(x).trim());
+/**
+ * Hücrede görünen tarih (gg.aa.yyyy) → 'yyyy-MM-dd'. Date nesnesine çevirip biçimlemek,
+ * tablo ile betiğin saat dilimleri farklı olduğu için tarihi bir gün geri kaydırıyordu.
+ */
+function gun(yazi) {
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(String(yazi).trim());
   return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : null;
 }
 
