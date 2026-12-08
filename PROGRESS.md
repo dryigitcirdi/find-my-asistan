@@ -8,10 +8,14 @@
 kalıyor, çünkü senkron görevi oradaki her şeyi commit'leyip yayınlıyor.
 Önizleme: `.claude/launch.json` → `asistan-kurs` (port 4174).
 
-Yapılan: alt sekmeler (Panel · İzinler · Kurslar), başvuru formu (belge zorunlu, nöbet
-çakışması uyarısı), panelde "Kursta" durumu (mor), `data/kurs.json` (18 kurs + Excel
-katılımları + 5 yıllık izin), `tools/make-xlsx.py` (taslak Excel).
-Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
+Yapılan: alt sekmeler (Panel · İzinler · Kurslar · Toplantı), başvuru formu (belge zorunlu,
+nöbet çakışması uyarısı), panelde "Kursta/Toplantıda" durumu (mor), `data/kurs.json` (18 kurs +
+Excel katılımları + 5 yıllık izin), `tools/make-xlsx.py` (taslak Excel).
+Servis bağlı: başvurular ve onaylar tabloda, uygulama oradan okuyor (ortak liste, cihazda
+önbellek). Kurslar sekmesi "Genel bakış": sütunda asistanlar, satırda kurs ve toplantılar,
+kurs/toplantı sayısı ve mesai günü (kullanıcı 08.12: "kim hangi kurslara, toplantılara
+katıldığını gösteren genel görüntü").
+**Kullanıcı kuralı (08.12): kimse başkası adına onaylayamasın, üç onay şart.**
 
 **Verilen kararlar (08.12.2026):**
 - Yıllık izin yılda 14 gün: 1 yaz + 1 kış haftası (5 mesai günü), bölünmez; olağan dışı
@@ -39,33 +43,34 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 - Sorumlu hoca kurs ve toplantıda zorunlu, yıllık izinde isteğe bağlı.
 - Sertifikasız katılım da temel kurs sayımına giriyor.
 
-**Hâlâ açık:** asistan kodu (başkası adına başvuru), onaylayan kodları, Tahir Koray'ın
-kursları.
+**Hâlâ açık:** Tahir Koray'ın kursları.
 
-### Başvuru servisi (ekran görüntüleri Drive'a) — ÇALIŞIYOR (08.12 gerçek denemeyle)
+### Başvuru servisi (`basvuru-servisi/`) — ÇALIŞIYOR, dağıtım sürüm 4 (08.12)
 - Drive › Üniversite › Asistan takip: **İzin ve Kurslar** tablosu
   (`1MWlM1HXRPbU2il_XiBJaFsHjs3xyc5gCB0W-80j-7Cg`) ve **İzin Onay Screenshotları** klasörü
-  (`1y3ekGpHIruUl7MNGEEr00WTxlK9YddJt`). İkisini de sahibi ve Serkan (görüntüleme) görüyor.
-- Betik tablonun İÇİNDE (tablo silinirse betik de gider): `basvuru-servisi/`,
-  scriptId `1fSik8BV2WC9OBqSusbdivi064pyXyLpqFuhsmjn-zTRlcwbUPg5px6Rj`. 08.12'de yüklendi.
-  Güncelleme: `cd basvuru-servisi && npx @google/clasp@3.0.6-alpha push --force`
-  (`.clasp.json` depoda yok; `pull` Kod.js kopyası indirir, silinmezse işlevler çiftlenir).
-- Kullanıcı `kurulum`u çalıştırıp dağıttı. Dağıtım
-  `AKfycbwnl0WS9EZFK8MS4BmmNt7FRmLCEqpAtD6S_y_Tjb7xjfk8KJbKidXsAZp8fPEqZqgc0g` (sürüm 2);
-  adres `app/config.js` → `BASVURU_SERVISI` (yalnız bu dalda). Güncelleme: `push --force` +
-  `update-deployment <id>` (adres ve erişim korunuyor). Tablonun saat dilimi GMT, gönderim
-  zamanı betikte İstanbul saatiyle yazılıyor.
-- Doğrulandı: oturumsuz GET/POST yanıt veriyor, yanlış kod reddediliyor. 08.12 14:46'da
-  kullanıcı gerçek kodla deneme gönderdi: satır (İstanbul saati, "Onay bekliyor"),
-  klasördeki görsel ve uygulamadaki "Tabloda" etiketi doğru.
-- Deneme satırı `d1796730258772` ve görseli tabloda/klasörde duruyor; onay okuma adımını
-  denemek için kullanılabilir, sonra silinecek (onayla). Drive bağlantısı o dosyayı
-  silemiyor görünüyor (canTrash: false) — görseli kullanıcı siler.
-- Her asistanın kendi 6 haneli kodu var (uygulama herkese açık olduğu için); kodlar yalnız
-  Betik Özellikleri'nde.
+  (`1y3ekGpHIruUl7MNGEEr00WTxlK9YddJt`). Sahibi ve Serkan (görüntüleme) görüyor; tabloya
+  yalnız sahibi yazabiliyor.
+- Betik tablonun İÇİNDE (tablo silinirse betik de gider), scriptId
+  `1fSik8BV2WC9OBqSusbdivi064pyXyLpqFuhsmjn-zTRlcwbUPg5px6Rj`. Güncelleme:
+  `cd basvuru-servisi && npx @google/clasp@3.0.6-alpha push --force`, ardından
+  `update-deployment AKfycbwnl0WS9EZFK8MS4BmmNt7FRmLCEqpAtD6S_y_Tjb7xjfk8KJbKidXsAZp8fPEqZqgc0g`
+  (adres ve erişim korunuyor). clasp bazen Google yanıtını 20 dakikaya kadar bekliyor.
+  (`.clasp.json` depoda yok; `pull` Kod.js kopyası indirir, silinmezse işlevler çiftlenir.)
+- Kodlar yalnız Betik Özellikleri'nde: asistan 6 hane (`KOD_<id>`), onaylayan 8 hane
+  (`ONAY_ozer|yigit|serkan`). `kurulum` hepsini günlüğe yazar, tekrarı kod değiştirmez.
+- `?islem=liste` herkese açık: asistan, kurs/toplantı, tarih, hoca, onay durumu. Belge adresi,
+  not, gerekçe verilmez. Onay (`onay`) ve belge görme (`belgeGor`) yalnız onay koduyla.
+- **Tarihler tabloda göründüğü gibi okunur** (`getDisplayValues`): Date nesnesine çevirmek
+  tablo (GMT) / betik (İstanbul) farkı yüzünden bir gün geri kaydırıyordu. Sahte Google bu
+  davranışı taklit ediyor.
+- 08.12: gerçek deneme başvurusu geçti; canlı servis listeyi doğru tarihlerle veriyor.
 
-Sonraki adım: uygulamanın listeyi ve onayları tablodan okuması (şimdilik onaylar tablonun
-P–R sütunlarında verilir), onaylayanlara kendi kodu.
+**Kalan (sırayla):**
+1. Kullanıcı `kurulum`u bir kez daha çalıştırıp onay kodlarını alacak, önizlemede deneme
+   kaydını (`d1796730258772`) kendi koduyla onaylayacak.
+2. Deneme satırı ve görseli silinecek (onayla; Drive bağlantısı dosyayı silemiyor görünüyor).
+3. Kullanıcı "yayınla" derse: `kurs-izin` → `main`, `sw.js` VERSION artır, push. Telefonda
+   dosya seçme ve onay denemesi.
 
 ## Durum: CANLI — https://dryigitcirdi.github.io/find-my-asistan/
 
