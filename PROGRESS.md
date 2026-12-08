@@ -16,7 +16,7 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 **Verilen kararlar (08.12.2026):**
 - Yıllık izin yılda 14 gün: 1 yaz + 1 kış haftası (5 mesai günü), bölünmez; olağan dışı
   durumda bölünebilir (gerekçe + onay).
-- **Her başvuru (yıllık izin, kurs, kongre) üç onay ister:** Özer, Yiğit, Serkan. Onaylanmayan
+- **Her başvuru (yıllık izin, kurs, toplantı) üç onay ister:** Özer, Yiğit, Serkan. Onaylanmayan
   başvuru panele ve bakiyeye girmez. Biri reddederse reddedilir (varsayım).
 - Eski izin kayıtları (Can'ın 12, Müge'nin yazda 7 günü dahil) **olduğu gibi kalsın**;
   doğru olabilirler. Hata/uyarı olarak işaretleme.
@@ -24,12 +24,22 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
   iznin hafta sonu hariç karşılığı; kullanıcıya teyit ettirilecek). Başvuruda ilk izin
   günü seçiliyor, 5 iş günü sayılıyor.
 
+- "Kongre" yerine **"Toplantı"** (büyük kongre olması şart değil; hocanın yanında gidilen
+  küçük toplantılar da var).
+- Kurs ve toplantıda **Sertifikalı / Sertifikasız** seçimi.
+- Başvuruda **sorumlu hoca**, kayar listeden. Liste `data/kurs.json` → `hocalar` (22 kişi),
+  kaynak AVESİS Ortopedi kadrosu (`avesis.acibadem.edu.tr/unitreport/reports?unitId=110310`,
+  "Researchers" sekmesi), 08.12.2026. Üniversitenin bölüm sayfasında kadro listesi yok.
+
 **Prototipteki varsayımlar (onay bekliyor):**
 - Yaz Nisan–Eylül, kış Ekim–Mart; takvim yılı.
-- Resmi izin belgesi: kurs ve izinde başvuruyla birlikte, kongrede onaydan sonra.
+- Resmi izin belgesi: kurs ve izinde başvuruyla birlikte, toplantıda onaydan sonra.
+- Sorumlu hoca kurs ve toplantıda zorunlu, yıllık izinde isteğe bağlı.
+- Sertifikasız katılım da temel kurs sayımına giriyor.
 
 **Hâlâ açık:** asistan kodu (başkası adına başvuru), onaylayan kodları, Tahir Koray'ın
-kursları.
+kursları. AVESİS Müge Kıraç'ı "Dr. Öğr. Üyesi" gösteriyor ama uygulamada asistan; hoca
+listesine alınmadı (kullanıcıya soruldu).
 
 Sonraki adım: Apps Script'e başvuru + belge yükleme (özel Drive klasörü), tabloya yazma,
 uygulamanın tablodan okuması. Yeni Drive izni için sahibin bir kez onayı gerekecek.

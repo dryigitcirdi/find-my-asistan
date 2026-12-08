@@ -1008,9 +1008,9 @@ body {
 .chip[data-d="red"]     { background: hsl(353 82% 58% / .2);  border-color: hsl(353 82% 62% / .42); color: hsl(353 92% 84%); }
 
 /* ---------- Kurs durumu renkleri (panel) ---------- */
-.chip[data-s="kurs"], .chip[data-s="kongre"] { background: hsl(268 70% 62% / .18); border-color: hsl(268 70% 66% / .4); color: hsl(268 90% 87%); }
-.cell[data-s="kurs"], .cell[data-s="kongre"] { background: linear-gradient(180deg, hsl(268 68% 62%), hsl(262 62% 52%)); }
-.cal-d[data-s="kurs"], .cal-d[data-s="kongre"] { background: hsl(268 66% 56% / .6); color: #fff; font-weight: 600; }
+.chip[data-s="kurs"], .chip[data-s="toplanti"] { background: hsl(268 70% 62% / .18); border-color: hsl(268 70% 66% / .4); color: hsl(268 90% 87%); }
+.cell[data-s="kurs"], .cell[data-s="toplanti"] { background: linear-gradient(180deg, hsl(268 68% 62%), hsl(262 62% 52%)); }
+.cal-d[data-s="kurs"], .cal-d[data-s="toplanti"] { background: hsl(268 66% 56% / .6); color: #fff; font-weight: 600; }
 
 /* ---------- Başvuru formu ---------- */
 #basvuru { display: grid; gap: 14px; }
@@ -1077,7 +1077,7 @@ body {
 .lrow .leaves li { justify-content: space-between; font-size: 13px; }
 .lrow .leaves li span:last-child { color: var(--text-3); font-size: 12px; }
 
-/* ---------- Kural notu, onay satırı, kongre ---------- */
+/* ---------- Kural notu, onay satırı, toplantı ---------- */
 .kural {
   margin: 14px 2px 0; font-size: 12.5px; line-height: 1.55; color: var(--text-3);
 }
@@ -1138,3 +1138,34 @@ body {
 /* Onay bekleyen: izin tablosunda sarı "+n", kurs kartında sarı satır */
 .lnum .bek { font-style: normal; font-weight: 700; color: hsl(44 96% 70%); margin-left: 1px; }
 .planned--bek { background: hsl(44 90% 58% / .12); border-color: hsl(44 90% 62% / .3); }
+
+/* ---------- Sertifika seçimi ve sorumlu hoca listesi ---------- */
+.alan { display: grid; gap: 5px; min-width: 0; }
+.alan > span { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.alan > span em { font-style: normal; text-transform: none; letter-spacing: 0; font-size: 12.5px; color: var(--text); margin-left: 6px; }
+.secim {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+  background: rgba(255,255,255,.055); border: 1px solid var(--hairline); border-radius: 14px;
+}
+.secim label, .hoca { position: relative; cursor: pointer; }
+.secim input, .hoca input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.secim span {
+  display: block; text-align: center; padding: 9px 6px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; color: var(--text-3);
+  transition: background .3s var(--ease), color .3s var(--ease);
+}
+.secim input:checked + span { background: rgba(255,255,255,.13); color: var(--text); }
+.hoca-liste {
+  max-height: 258px; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity;
+  background: rgba(255,255,255,.06); border: 1px solid var(--hairline-strong); border-radius: var(--r-sm);
+}
+.hoca { display: block; scroll-snap-align: start; border-bottom: 1px solid var(--hairline); }
+.hoca:last-child { border-bottom: 0; }
+.hoca span { display: block; min-height: 46px; padding: 7px 40px 7px 13px; font-size: 14.5px; line-height: 1.3; }
+.hoca small { display: block; font-size: 11px; color: var(--text-3); }
+.hoca input:checked + span { background: hsl(36 96% 62% / .16); }
+.hoca input:checked + span::after {
+  content: '✓'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  font-weight: 700; color: hsl(36 96% 70%);
+}
+.secim input:focus-visible + span, .hoca input:focus-visible + span { outline: 2px solid hsl(36 96% 70%); outline-offset: -2px; }

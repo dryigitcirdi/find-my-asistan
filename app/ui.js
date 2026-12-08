@@ -149,7 +149,7 @@ function subtitle(db, p, hospitalId) {
     bits.push('dün nöbet tuttu');
   } else if (p.status.id === 'izinli') {
     bits.push(`${S.formatLongDate(p.leave.from)} – ${S.formatLongDate(p.leave.to)}`);
-  } else if (p.status.id === 'kurs' || p.status.id === 'kongre') {
+  } else if (p.status.id === 'kurs' || p.status.id === 'toplanti') {
     bits.push(p.leave.kurs, K.aralik(p.leave.from, p.leave.to));
   } else if (p.status.id === 'rotasyon') {
     bits.push(`${db.rotationNames[p.rotation.name] || p.rotation.name} rotasyonunda`);
@@ -159,7 +159,7 @@ function subtitle(db, p, hospitalId) {
     const other = db.hospitals.find((h) => h.id === p.duty.h);
     if (other) bits.unshift(`nöbeti ${locative(other.name)}`);
   }
-  if (p.rotation && !['rotasyon', 'izinli', 'kurs', 'kongre'].includes(p.status.id)) {
+  if (p.rotation && !['rotasyon', 'izinli', 'kurs', 'toplanti'].includes(p.status.id)) {
     bits.push(`${db.rotationNames[p.rotation.name] || p.rotation.name} rotasyonunda`);
   }
   if (p.visiting) {
@@ -183,7 +183,7 @@ function tomorrowHTML(db, residentId, date, opts, hospitalId) {
     extra = 'izinli, gelmiyor';
   } else if (t.status.id === 'rotasyon') {
     extra = db.rotationNames[t.rotation.name] || t.rotation.name;
-  } else if (t.status.id === 'kurs' || t.status.id === 'kongre') {
+  } else if (t.status.id === 'kurs' || t.status.id === 'toplanti') {
     extra = t.leave.kurs;
   }
   return `<div class="tomorrow">
@@ -208,7 +208,7 @@ function outlookHTML(db, residentId, date, opts, label) {
     bits.push(`<b>hiç yok</b>${sebep.length === 1 ? ' · ' + sebep[0].toLocaleLowerCase('tr') : ''}`);
   } else if (w.yok.length) {
     const sebep = [...new Set(w.yok.map((x) => x.why))];
-    const etkinlik = sebep.length === 1 && (sebep[0] === 'Kursta' || sebep[0] === 'Kongrede');
+    const etkinlik = sebep.length === 1 && (sebep[0] === 'Kursta' || sebep[0] === 'Toplantıda');
     bits.push(`<b>${liste(w.yok)}</b> yok${etkinlik ? ` (${sebep[0].toLocaleLowerCase('tr')})` : ''}`);
   }
   if (w.erken.length) bits.push(`<b>${liste(w.erken)}</b> ${w.erken[0].at}’da çıkar`);
@@ -392,7 +392,7 @@ function weekCardHTML(db, hospitalId, anchor, opts, label, today, showLegend) {
         <b><i style="background:hsl(152 55% 50% / .4)"></i>Mesaide</b>
         <b><i style="background:linear-gradient(180deg,hsl(34 92% 64%) ${gap}%,hsl(152 55% 50% / .42) ${gap}%)"></i>Nöbetçi · ${wd0.dutyLeave}’da çıkar</b>
         <b><i style="background:linear-gradient(180deg,hsl(353 82% 60%),hsl(347 78% 50%))"></i>Nöbet ertesi · yok</b>
-        <b><i style="background:linear-gradient(180deg,hsl(268 68% 62%),hsl(262 62% 52%))"></i>Kurs / kongre · yok</b>
+        <b><i style="background:linear-gradient(180deg,hsl(268 68% 62%),hsl(262 62% 52%))"></i>Kurs / toplantı · yok</b>
         <b><i style="background:repeating-linear-gradient(125deg,hsl(200 60% 62% / .5) 0 4px,transparent 4px 8px)"></i>Yıllık izin</b>
         <b><i style="background:repeating-linear-gradient(125deg,rgba(255,255,255,.25) 0 3px,transparent 3px 7px)"></i>Rotasyonda</b>
       </div>` : ''}

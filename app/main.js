@@ -4,7 +4,7 @@ import { settings, update } from './store.js';
 import * as S from './schedule.js';
 import * as UI from './ui.js';
 import * as Sheet from './sheet.js';
-import { renderKurslar, renderIzinler, renderKongre } from './pages.js';
+import { renderKurslar, renderIzinler, renderToplanti } from './pages.js';
 import { openBasvuru, openBelgeEkle } from './basvuru.js';
 import * as Kayit from './kayit.js';
 import { KULLANIM_KAYDI } from './config.js';
@@ -109,7 +109,7 @@ function sekmeIsaretle() {
   const onaylayanlar = kursVerisi().onaylayanlar;
   const bekleyen = kayitlar().filter((k) => Kayit.onayDurumu(k, onaylayanlar) === 'bekliyor');
   const sayi = { kurslar: bekleyen.filter((k) => k.tur === 'kurs').length,
-                 kongre: bekleyen.filter((k) => k.tur === 'kongre').length,
+                 toplanti: bekleyen.filter((k) => k.tur === 'toplanti').length,
                  izinler: bekleyen.filter((k) => k.tur === 'yillik').length };
   bar.querySelectorAll('[data-rozet]').forEach((r) => {
     const n = sayi[r.dataset.rozet] || 0;
@@ -122,7 +122,7 @@ function sayfaCiz() {
   const ctx = { db: db(), kurs: kursVerisi(), kayitlar: kayitlar(), bugun: today(), sekme: kursSekme };
   if (tab === 'izinler') renderIzinler(document.getElementById('izinler-root'), ctx);
   else if (tab === 'kurslar') renderKurslar(document.getElementById('kurslar-root'), ctx);
-  else if (tab === 'kongre') renderKongre(document.getElementById('kongre-root'), ctx);
+  else if (tab === 'toplanti') renderToplanti(document.getElementById('toplanti-root'), ctx);
 }
 
 function goTab(ad) {
@@ -145,7 +145,7 @@ function basvuruAc(tur) {
     db: db(), kurs: kursVerisi(), kayitlar: kayitlar(), bugun: today(), tur,
     onSaved: (secilen) => {
       yenile();                              // yeni başvuru onay bekleyenlerde görünür
-      goTab({ kurs: 'kurslar', kongre: 'kongre', yillik: 'izinler' }[secilen]);
+      goTab({ kurs: 'kurslar', toplanti: 'toplanti', yillik: 'izinler' }[secilen]);
     }
   });
 }
@@ -312,7 +312,7 @@ async function kendiniOnar(err) {
 
     document.querySelectorAll('#tabbar [data-tab]').forEach((b) =>
       b.addEventListener('click', () => goTab(b.dataset.tab)));
-    for (const id of ['izinler-root', 'kurslar-root', 'kongre-root']) {
+    for (const id of ['izinler-root', 'kurslar-root', 'toplanti-root']) {
       const kok = document.getElementById(id);
       if (!kok) continue;
       kok.addEventListener('click', (e) => {

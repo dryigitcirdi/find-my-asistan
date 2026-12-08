@@ -8,6 +8,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
 const DURUM = { kontrol: 'Belge eklendi · kontrol bekliyor', onayli: 'Onaylandı', red: 'Reddedildi', bekliyor: 'Onay bekliyor' };
 
 const kisi = (db, id) => db.residents.find((x) => x.id === id);
+const sertifikaAdi = (k) => (k.sertifika ? 'Sertifikalı' : 'Sertifikasız');
 
 function basHTML(baslik, alt, dugme, tur, deneme) {
   return `
@@ -61,7 +62,8 @@ function durumHTML(k, onaylayanlar) {
 }
 
 /** Tek bir başvuru/kayıt satırı */
-function kayitHTML(db, k, bugun, onaylayanlar) {
+function kayitHTML(db, kurs, k, bugun) {
+  const onaylayanlar = kurs.onaylayanlar;
   const r = kisi(db, k.r);
   const g = K.gunSay(k.ayrilis, k.donus);
   const sonGun = S.addDays(k.donus, -1);
@@ -78,10 +80,12 @@ function kayitHTML(db, k, bugun, onaylayanlar) {
         ${zaman ? `<span class="chip" data-s="${zaman === 'Şu an' ? k.tur : 'haftaSonu'}">${zaman}</span>` : ''}
       </div>
       <dl class="rec-grid">
-        <div><dt>${k.tur === 'kongre' ? 'Kongre' : 'Kurs'}</dt><dd>${esc(K.aralik(k.kursBas, k.kursBit))}</dd></div>
+        <div><dt>${k.tur === 'toplanti' ? 'Toplantı' : 'Kurs'}</dt><dd>${esc(K.aralik(k.kursBas, k.kursBit))}</dd></div>
         <div><dt>Klinikte yok</dt><dd>${esc(K.aralik(k.ayrilis, sonGun))}</dd></div>
         <div><dt>Süre</dt><dd><b>${g.mesai}</b> mesai günü · ${g.takvim} takvim günü</dd></div>
         <div><dt>İşe dönüş</dt><dd>${esc(S.formatLongDate(k.donus))}</dd></div>
+        ${k.hoca ? `<div><dt>Sorumlu hoca</dt><dd>${esc(K.hocaUnvanli(kurs, k.hoca))}</dd></div>` : ''}
+        ${typeof k.sertifika === 'boolean' ? `<div><dt>Sertifika</dt><dd>${sertifikaAdi(k)}</dd></div>` : ''}
       </dl>
       ${K.onayGerekir(k) ? onaySatiri(k, onaylayanlar) : ''}
       <div class="rec-foot">
@@ -106,7 +110,8 @@ export function renderKurslar(root, { db, kurs, kayitlar, bugun, sekme }) {
     const digerleri = [...d.tamam.keys()].filter((ad) => !kurs.kurslar.includes(ad));
     const listede = !kurs.excelde_yok.includes(r.id);
     const satirlar = [...d.tamam.entries()].map(([ad, k]) => {
-      const detay = k ? `${K.aralik(k.kursBas, k.kursBit)} · ${K.gunSay(k.ayrilis, k.donus).mesai} mesai günü` : '';
+      const detay = k ? [K.aralik(k.kursBas, k.kursBit), `${K.gunSay(k.ayrilis, k.donus).mesai} mesai günü`,
+        typeof k.sertifika === 'boolean' ? sertifikaAdi(k).toLocaleLowerCase('tr') : '', k.hoca].filter(Boolean).join(' · ') : '';
       return `<li><span class="tick">✓</span><span>${esc(ad)}${detay ? `<small>${esc(detay)}</small>` : ''}</span></li>`;
     }).join('');
     return `
@@ -121,7 +126,7 @@ export function renderKurslar(root, { db, kurs, kayitlar, bugun, sekme }) {
         <div class="progress"><i style="width:${(d.sayi / toplam) * 100}%;--rh:${r.hue}"></i></div>
         ${d.planlanan.map((k) => {
           const bek = K.onayDurumu(k, kurs.onaylayanlar) === 'bekliyor';
-          return `<p class="planned${bek ? ' planned--bek' : ''}">${bek ? 'Onay bekliyor' : 'Planlanan'}: <b>${esc(k.kurs)}</b> · ${esc(K.aralik(k.kursBas, k.kursBit))}</p>`;
+          return `<p class="planned${bek ? ' planned--bek' : ''}">${bek ? 'Onay bekliyor' : 'Planlanan'}: <b>${esc(k.kurs)}</b> · ${esc(K.aralik(k.kursBas, k.kursBit))}${k.hoca ? ` · ${esc(k.hoca)}` : ''}</p>`;
         }).join('')}
         ${satirlar ? `<ul class="done">${satirlar}</ul>` : '<p class="p-sub">Henüz kayıtlı kurs yok.</p>'}
         ${digerleri.length ? `<p class="p-sub">Liste dışı: ${digerleri.map(esc).join(', ')}</p>` : ''}
@@ -133,7 +138,7 @@ export function renderKurslar(root, { db, kurs, kayitlar, bugun, sekme }) {
   }).join('');
 
   const liste = kararli.length
-    ? kararli.map((k) => kayitHTML(db, k, bugun, kurs.onaylayanlar)).join('')
+    ? kararli.map((k) => kayitHTML(db, kurs, k, bugun)).join('')
     : `<div class="card empty-state"><p class="eyebrow">Henüz tarihli kayıt yok</p>
        <p>Excel’deki eski katılımların tarihi yok; “Asistanlar” sekmesinde görünürler.
        Onaylanan başvurular burada tarihleriyle listelenir.</p></div>`;
@@ -153,7 +158,7 @@ export function renderKurslar(root, { db, kurs, kayitlar, bugun, sekme }) {
   const sekmeler = [['asistan', 'Asistanlar'], ['liste', 'Tarih listesi'], ['kurs', 'Kurslar']];
   root.innerHTML = `
     ${basHTML('Kurslar', 'Asistan eğitimi', 'Kurs başvurusu', 'kurs', kayitlar.some((k) => k.deneme))}
-    ${bekleyenBolumu(bekleyen, (k) => kayitHTML(db, k, bugun, kurs.onaylayanlar))}
+    ${bekleyenBolumu(bekleyen, (k) => kayitHTML(db, kurs, k, bugun))}
     <div class="seg" role="tablist">${sekmeler.map(([v, ad]) =>
       `<button type="button" role="tab" data-sekme="${v}"${sekme === v ? ' data-on' : ''}>${ad}</button>`).join('')}</div>
     <div class="stack">${sekme === 'liste' ? liste : sekme === 'kurs' ? kursaGore : asistanlar}</div>
@@ -206,6 +211,7 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
       <div class="rec-top">${kimlik(r)}
         <div class="rec-main"><p class="rec-title">${esc(r.name)}</p>
         <p class="p-sub"><span>${esc(K.aralik(k.ayrilis, K.sonIzinGunu(k)))} · ${K.gunSay(k.ayrilis, k.donus).mesai} gün</span></p></div></div>
+      ${k.hoca ? `<p class="gerekce">Sorumlu hoca: ${esc(K.hocaUnvanli(kurs, k.hoca))}</p>` : ''}
       ${k.olaganDisi ? `<p class="gerekce">Olağan dışı: ${esc(k.gerekce || '')}</p>` : ''}
       ${K.onayGerekir(k) ? onaySatiri(k, onaylayanlar) : ''}
       <div class="rec-foot">${durumHTML(k, onaylayanlar)}${k.deneme ? '<span class="chip" data-s="haftaSonu">Deneme</span>' : ''}</div>
@@ -226,19 +232,19 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
     ${reddedilen.length ? `<div class="section-title"><h2>Reddedilen</h2></div><div class="stack">${reddedilen.map(izinKarti).join('')}</div>` : ''}`;
 }
 
-/* ============================ Kongre ============================ */
+/* ============================ Toplantı ============================ */
 
-export function renderKongre(root, { db, kurs, kayitlar, bugun }) {
+export function renderToplanti(root, { db, kurs, kayitlar, bugun }) {
   const onaylayanlar = kurs.onaylayanlar;
   const sira = { bekliyor: 0, onayli: 1, red: 2 };
-  const liste = kayitlar.filter((k) => k.tur === 'kongre').sort((a, b) =>
+  const liste = kayitlar.filter((k) => k.tur === 'toplanti').sort((a, b) =>
     (sira[K.onayDurumu(a, onaylayanlar)] - sira[K.onayDurumu(b, onaylayanlar)]) || a.ayrilis.localeCompare(b.ayrilis));
 
   root.innerHTML = `
-    ${basHTML('Kongre', 'Kongre katılımı', 'Kongre önerisi', 'kongre', kayitlar.some((k) => k.deneme))}
+    ${basHTML('Toplantı', 'Toplantı ve kongreler', 'Toplantı başvurusu', 'toplanti', kayitlar.some((k) => k.deneme))}
     <p class="kural">Onay için üç kişinin de onayı gerekir: <b>${onaylayanlar.map((x) => esc(x.ad)).join(' · ')}</b>.
       Resmi izin belgesi onaydan sonra eklenir.</p>
     ${liste.some((k) => k.deneme) ? '<p class="preview-note">Önizleme: isimlere dokunarak onayı taklit edebilirsin. Canlıda herkes yalnız kendi onayını verecek.</p>' : ''}
-    <div class="stack">${liste.length ? liste.map((k) => kayitHTML(db, k, bugun, onaylayanlar)).join('')
-      : '<div class="card empty-state"><p class="eyebrow">Henüz öneri yok</p><p>Asistanların kongre önerileri burada onaya sunulur.</p></div>'}</div>`;
+    <div class="stack">${liste.length ? liste.map((k) => kayitHTML(db, kurs, k, bugun)).join('')
+      : '<div class="card empty-state"><p class="eyebrow">Henüz başvuru yok</p><p>Asistanların toplantı ve kongre başvuruları burada onaya sunulur.</p></div>'}</div>`;
 }

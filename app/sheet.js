@@ -87,7 +87,7 @@ export function openResident(db, residentId, date, opts) {
       <div class="stat"><b class="num">${sum.dutyCount}</b><span>Nöbet</span></div>
       <div class="stat"><b class="num">${sum.offCount}</b><span>Nöbet ertesi</span></div>
       <div class="stat"><b class="num">${sum.leaveCount}</b><span>İzin günü</span></div>
-      <div class="stat"><b class="num">${sum.courseCount}</b><span>Kurs/kongre</span></div>
+      <div class="stat"><b class="num">${sum.courseCount}</b><span>Kurs/toplantı</span></div>
     </div>
 
     ${total ? `

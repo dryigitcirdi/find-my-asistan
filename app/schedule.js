@@ -52,7 +52,7 @@ export const STATUS = {
   nobetErtesi:  { id: 'nobetErtesi',  label: 'Nöbet ertesi', present: false, tone: 'off'   },
   izinli:       { id: 'izinli',       label: 'Yıllık izin',  present: false, tone: 'off'   },
   kurs:         { id: 'kurs',         label: 'Kursta',       present: false, tone: 'off'   },
-  kongre:       { id: 'kongre',       label: 'Kongrede',     present: false, tone: 'off'   },
+  toplanti:     { id: 'toplanti',     label: 'Toplantıda',   present: false, tone: 'off'   },
   rotasyon:     { id: 'rotasyon',     label: 'Rotasyonda',   present: false, tone: 'away'  },
   haftaSonu:    { id: 'haftaSonu',    label: 'Hafta sonu',   present: false, tone: 'quiet' }
 };
@@ -91,7 +91,7 @@ export function residentDay(db, residentId, date, opts = {}) {
 
   // Hafta sonu, dis rotasyondan once gelir: o gun zaten kimse mesaide degil.
   let status;
-  if (leave) status = STATUS[leave.type] || STATUS.izinli;     // kurs / kongre / yıllık
+  if (leave) status = STATUS[leave.type] || STATUS.izinli;     // kurs / toplantı / yıllık
   else if (duty) status = STATUS.nobetci;
   else if (post) status = STATUS.nobetErtesi;
   else if (weekend && !settings.weekendShift) status = STATUS.haftaSonu;
@@ -146,7 +146,7 @@ export function hospitalDay(db, hospitalId, date, opts = {}) {
     };
   });
 
-  const order = { nobetci: 0, mesaide: 1, nobetErtesi: 2, kurs: 3, kongre: 3, izinli: 3, rotasyon: 4, haftaSonu: 5 };
+  const order = { nobetci: 0, mesaide: 1, nobetErtesi: 2, kurs: 3, toplanti: 3, izinli: 3, rotasyon: 4, haftaSonu: 5 };
   rows.sort((a, b) => (order[a.status.id] - order[b.status.id]) || a.residentId.localeCompare(b.residentId));
 
   const kadro = rows.filter((r) => r.basedHere);
@@ -203,7 +203,7 @@ export function monthSummary(db, residentId, month, opts = {}) {
     dutyCount: cells.filter((c) => c.duty).length,
     offCount: cells.filter((c) => c.status.id === 'nobetErtesi').length,
     leaveCount: cells.filter((c) => c.status.id === 'izinli').length,
-    courseCount: cells.filter((c) => c.status.id === 'kurs' || c.status.id === 'kongre').length,
+    courseCount: cells.filter((c) => c.status.id === 'kurs' || c.status.id === 'toplanti').length,
     byHospital: cells.reduce((acc, c) => {
       if (c.duty) acc[c.duty.h] = (acc[c.duty.h] || 0) + 1;
       return acc;

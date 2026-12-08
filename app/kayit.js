@@ -1,4 +1,4 @@
-// Kurs, kongre ve izin kayıtları — veri katmanı.
+// Kurs, toplantı ve izin kayıtları — veri katmanı.
 //
 // ÖNİZLEME AŞAMASI: yeni başvurular yalnızca bu cihazda (localStorage) tutulur,
 // hiçbir yere gönderilmez. Sistem onaylanınca denemeEkle/denemeGuncelle Apps Script
@@ -7,16 +7,21 @@
 // KURALLAR
 // - Yıllık izin: yılda 14 gün (iş günü olarak 10) = yazın 5 + kışın 5 gün, bölünmez.
 //   Olağan dışı durumda bölünebilir: gerekçe + onay ister.
-// - HER başvuru (izin, kurs, kongre) üç onay ister: Özer, Yiğit, Serkan. Onaylanmayan
+// - HER başvuru (izin, kurs, toplantı) üç onay ister: Özer, Yiğit, Serkan. Onaylanmayan
 //   başvuru panele ve sayımlara girmez. Biri reddederse reddedilir.
-// - Resmi izin belgesi: kurs ve izinde başvuruda zorunlu, kongrede onaydan sonra eklenir.
+// - Resmi izin belgesi: kurs ve izinde başvuruda zorunlu, toplantıda onaydan sonra eklenir.
+// - Kurs ve toplantıda sertifika durumu ve sorumlu hoca zorunlu; izinde hoca isteğe bağlı.
 import * as S from './schedule.js';
 
 const ANAHTAR = 'asistan-panel/kurs-deneme';
 export const AY_KISA = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
 export function denemeKayitlari() {
-  try { return JSON.parse(localStorage.getItem(ANAHTAR) || '[]'); } catch { return []; }
+  try {
+    // "Kongre" türünün adı "toplantı" oldu; eski deneme kayıtları kaybolmasın
+    return JSON.parse(localStorage.getItem(ANAHTAR) || '[]')
+      .map((k) => (k.tur === 'kongre' ? { ...k, tur: 'toplanti' } : k));
+  } catch { return []; }
 }
 function yaz(liste) {
   localStorage.setItem(ANAHTAR, JSON.stringify(liste));   // doluysa hata yukarı çıksın
@@ -94,6 +99,12 @@ export function aralik(a, b) {
   }
   if (x.getMonth() !== y.getMonth()) return `${x.getDate()} ${ay(x)} – ${y.getDate()} ${ay(y)} ${y.getFullYear()}`;
   return `${x.getDate()}–${y.getDate()} ${ay(x)} ${x.getFullYear()}`;
+}
+
+/** "Prof. Dr. Ad Soyad"; listede yoksa kayıttaki ad aynen */
+export function hocaUnvanli(kurs, ad) {
+  const h = (kurs.hocalar || []).find((x) => x.ad === ad);
+  return h ? `${h.unvan} ${h.ad}` : ad;
 }
 
 /* ---------------- Yıllık izin ---------------- */
