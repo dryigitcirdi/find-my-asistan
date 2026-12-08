@@ -42,8 +42,23 @@ Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 **Hâlâ açık:** asistan kodu (başkası adına başvuru), onaylayan kodları, Tahir Koray'ın
 kursları.
 
-Sonraki adım: Apps Script'e başvuru + belge yükleme (özel Drive klasörü), tabloya yazma,
-uygulamanın tablodan okuması. Yeni Drive izni için sahibin bir kez onayı gerekecek.
+### Başvuru servisi (ekran görüntüleri Drive'a) — kod hazır, sahibin onayını bekliyor
+- Drive › Üniversite › Asistan takip: **İzin ve Kurslar** tablosu
+  (`1MWlM1HXRPbU2il_XiBJaFsHjs3xyc5gCB0W-80j-7Cg`) ve **İzin Onay Screenshotları** klasörü
+  (`1y3ekGpHIruUl7MNGEEr00WTxlK9YddJt`). İkisini de sahibi ve Serkan (görüntüleme) görüyor.
+- Betik tablonun İÇİNDE (tablo silinirse betik de gider): `basvuru-servisi/`,
+  scriptId `1fSik8BV2WC9OBqSusbdivi064pyXyLpqFuhsmjn-zTRlcwbUPg5px6Rj`. 08.12'de yüklendi.
+  Güncelleme: `cd basvuru-servisi && npx @google/clasp@3.0.6-alpha push --force`
+  (`.clasp.json` depoda yok; `pull` Kod.js kopyası indirir, silinmezse işlevler çiftlenir).
+- **Kullanıcının yapacağı (bir kez):** editörde `kurulum` → Çalıştır → izin ver (asistan
+  kodları günlükte); Dağıt › Yeni dağıtım › Web uygulaması › Erişim: Herkes.
+- Sonra: dağıtım adresini `app/config.js` → `BASVURU_SERVISI`'ne yaz (boşken önizleme modu),
+  gerçek bir denemeyle klasörü ve tabloyu kontrol et.
+- Her asistanın kendi 6 haneli kodu var (uygulama herkese açık olduğu için); kodlar yalnız
+  Betik Özellikleri'nde.
+
+Sonraki adım: uygulamanın listeyi ve onayları tablodan okuması (şimdilik onaylar tablonun
+P–R sütunlarında verilir), onaylayanlara kendi kodu.
 
 ## Durum: CANLI — https://dryigitcirdi.github.io/find-my-asistan/
 

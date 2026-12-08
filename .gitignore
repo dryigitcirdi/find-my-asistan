@@ -10,3 +10,4 @@ data/.schedule.full.json
 
 # clasp yerel proje bağlantısı
 usage-log/.clasp.json
+basvuru-servisi/.clasp.json

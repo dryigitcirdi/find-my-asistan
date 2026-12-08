@@ -6,7 +6,8 @@ const KEY = 'asistan-panel/v1';
 const DEFAULTS = {
   homeHospitalId: null,
   kullanan: null,       // paneli kullanan kişinin adı — kim kullanıyor görünürlüğü için
-  asistanId: null       // başvuruda en son seçilen asistan
+  asistanId: null,      // başvuruda en son seçilen asistan
+  kod: null             // başvuru servisi için asistanın kişisel kodu
 };
 
 function read() {

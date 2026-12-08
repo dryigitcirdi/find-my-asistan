@@ -6,6 +6,7 @@ import * as S from './schedule.js';
 import * as K from './kayit.js';
 import { open, close, closeBtn } from './sheet.js';
 import { settings, update } from './store.js';
+import { servisAcik, gonder } from './gonder.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -43,6 +44,14 @@ const YUKLEME = (zorunlu) => `
     <img data-onizleme hidden alt="Seçilen belge">
   </label>`;
 
+/** Servis bağlıysa asistanın kişisel kodu: bir kez yazılır, telefonda kalır */
+const KOD_ALANI = () => (servisAcik() ? `
+  <label class="field"><span>Kişisel kodun</span>
+    <input name="kod" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(settings().kod || '')}">
+    <small>Sana verilen 6 haneli kod. Bir kez yazman yeterli.</small></label>` : '');
+
+const kodDegeri = (form) => form.elements.kod.value.trim().toUpperCase();
+
 /** Dosya alanını bağlar; seçilen belge (ya da null) geri çağrıya verilir */
 function belgeBagla(form, degisti) {
   const q = (s) => form.querySelector(s);
@@ -69,6 +78,8 @@ function belgeBagla(form, degisti) {
 export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
   let secim = tur || 'kurs';
   let belge = null;
+  let gonderiliyor = false;
+  const no = `d${Date.now()}`;   // yeniden denemede aynı kalır, satır çoğalmaz
   const kural = kurs.izinKurali;
   const blok = kural.blokMesaiGunu;
   const hocalar = [...(kurs.hocalar || [])].sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
@@ -145,6 +156,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       <p class="belge-sonra" data-belge-sonra hidden>Toplantıda resmi izin belgesi, üç onay verildikten sonra eklenecek.</p>
 
       <label class="field"><span>Not (isteğe bağlı)</span><textarea name="not" rows="2" maxlength="200"></textarea></label>
+      ${KOD_ALANI()}
 
       <div class="warns" data-uyarilar></div>
       <button type="submit" class="btn-primary" disabled>Onaya gönder</button>
@@ -219,6 +231,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
     if (olagan() && v.gerekce.length < 10) eksik.push('gerekçe');
     if (secim !== 'yillik' && !v.hoca) eksik.push('sorumlu hoca');
     if (!belgeSonra() && !belge) eksik.push('izin ekran görüntüsü');
+    if (servisAcik() && kodDegeri(form).length < 6) eksik.push('kişisel kod');
 
     let ozet = '';
     if (v.ayrilis && v.donus && v.donus > v.ayrilis) {
@@ -265,7 +278,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       hata.map((x) => `<p class="warn warn--hata">${esc(x)}</p>`).join('') +
       uyari.map((x) => `<p class="warn">${esc(x)}</p>`).join('');
     const tamam = !eksik.length && !hata.length;
-    q('button[type="submit"]').disabled = !tamam;
+    q('button[type="submit"]').disabled = !tamam || gonderiliyor;
     q('[data-eksik]').textContent = eksik.length ? `Eksik: ${eksik.join(', ')}` : '';
     return tamam;
   }
@@ -276,29 +289,55 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
   form.addEventListener('change', degerlendir);
   belgeBagla(form, (b) => { belge = b; degerlendir(); });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!degerlendir()) return;
+    if (gonderiliyor || !degerlendir()) return;
     const v = oku();
-    const etkinlik = secim !== 'yillik';
+    const tur = secim;
+    const etkinlik = tur !== 'yillik';
+    const kayit = {
+      id: no, r: v.r, tur,
+      kurs: etkinlik ? v.ad : null,
+      kursBas: etkinlik ? v.etkBas : null, kursBit: etkinlik ? v.etkBit : null,
+      ayrilis: v.ayrilis, donus: v.donus, not: v.not,
+      sertifika: etkinlik ? v.sertifika === 'var' : null, hoca: v.hoca || null,
+      olaganDisi: olagan(), gerekce: olagan() ? v.gerekce : null,
+      belge: belgeSonra() ? null : { ad: belge.ad, onizleme: belge.onizleme },
+      onaylar: {}, durum: 'bekliyor', zaman: new Date().toISOString(), deneme: true
+    };
+
+    if (servisAcik()) {
+      const dugme = q('button[type="submit"]');
+      const kod = kodDegeri(form);
+      gonderiliyor = true;
+      dugme.disabled = true;
+      dugme.textContent = 'Gönderiliyor…';
+      try {
+        await gonder({
+          islem: 'basvuru', kod, id: no, r: kayit.r, tur, ad: kayit.kurs, sertifika: kayit.sertifika,
+          hoca: kayit.hoca, kursBas: kayit.kursBas, kursBit: kayit.kursBit, ayrilis: kayit.ayrilis,
+          donus: kayit.donus, gerekce: kayit.gerekce, not: kayit.not, belge: belgeSonra() ? null : belge.tam
+        });
+      } catch (hata) {
+        gonderiliyor = false;
+        dugme.textContent = 'Onaya gönder';
+        degerlendir();
+        q('[data-uyarilar]').insertAdjacentHTML('afterbegin', `<p class="warn warn--hata">${esc(hata.message)}</p>`);
+        return;
+      }
+      update({ kod });
+      kayit.gonderildi = true;
+    }
+
     try {
-      K.denemeEkle({
-        id: `d${Date.now()}`, r: v.r, tur: secim,
-        kurs: etkinlik ? v.ad : null,
-        kursBas: etkinlik ? v.etkBas : null, kursBit: etkinlik ? v.etkBit : null,
-        ayrilis: v.ayrilis, donus: v.donus, not: v.not,
-        sertifika: etkinlik ? v.sertifika === 'var' : null, hoca: v.hoca || null,
-        olaganDisi: olagan(), gerekce: olagan() ? v.gerekce : null,
-        belge: belgeSonra() ? null : { ad: belge.ad, onizleme: belge.onizleme },
-        onaylar: {}, durum: 'bekliyor', zaman: new Date().toISOString(), deneme: true
-      });
+      K.denemeEkle(kayit);
     } catch {
       q('[data-eksik]').textContent = 'Kaydedilemedi: cihaz deposu dolu olabilir.';
       return;
     }
     update({ asistanId: v.r });
     close();
-    onSaved(secim);
+    onSaved(tur);
   });
 
   degerlendir();
@@ -307,6 +346,9 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
 /** Üç onay çıktıktan sonra resmi izin belgesini ekleme */
 export function openBelgeEkle(id, onSaved) {
   let belge = null;
+  let gonderiliyor = false;
+  const kayit = K.denemeKayitlari().find((k) => k.id === id) || {};
+  const yolla = servisAcik() && kayit.gonderildi;
   const sheet = open(`
     <div class="sheet-head">
       <div><h2>İzin belgesi</h2><p class="p-sub"><span>Resmi izin onayının ekran görüntüsü</span></p></div>
@@ -314,13 +356,37 @@ export function openBelgeEkle(id, onSaved) {
     </div>
     <form id="basvuru" novalidate>
       ${YUKLEME(true)}
+      ${yolla ? KOD_ALANI() : ''}
+      <div class="warns" data-uyarilar></div>
       <button type="submit" class="btn-primary" disabled>Belgeyi kaydet</button>
     </form>`);
   const form = sheet.querySelector('#basvuru');
-  belgeBagla(form, (b) => { belge = b; form.querySelector('button[type="submit"]').disabled = !belge; });
-  form.addEventListener('submit', (e) => {
+  const dugme = form.querySelector('button[type="submit"]');
+  const uyari = form.querySelector('[data-uyarilar]');
+  const degerlendir = () => { dugme.disabled = gonderiliyor || !belge || (yolla && kodDegeri(form).length < 6); };
+  belgeBagla(form, (b) => { belge = b; degerlendir(); });
+  form.addEventListener('input', degerlendir);
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!belge) return;
+    degerlendir();
+    if (dugme.disabled) return;
+    if (yolla) {
+      const kod = kodDegeri(form);
+      gonderiliyor = true;
+      uyari.innerHTML = '';
+      dugme.disabled = true;
+      dugme.textContent = 'Gönderiliyor…';
+      try {
+        await gonder({ islem: 'belge', kod, id, r: kayit.r, belge: belge.tam });
+      } catch (hata) {
+        gonderiliyor = false;
+        dugme.textContent = 'Belgeyi kaydet';
+        degerlendir();
+        uyari.innerHTML = `<p class="warn warn--hata">${esc(hata.message)}</p>`;
+        return;
+      }
+      update({ kod });
+    }
     K.denemeGuncelle(id, { belge: { ad: belge.ad, onizleme: belge.onizleme } });
     close();
     onSaved();

@@ -1169,3 +1169,6 @@ body {
   font-weight: 700; color: hsl(36 96% 70%);
 }
 .secim input:focus-visible + span, .hoca input:focus-visible + span { outline: 2px solid hsl(36 96% 70%); outline-offset: -2px; }
+
+/* Kişisel kod */
+#basvuru input[name="kod"] { text-transform: uppercase; letter-spacing: .14em; }

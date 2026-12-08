@@ -1,6 +1,7 @@
 // Kurslar ve İzinler ekranları — herkesin gördüğü listeler.
 import * as S from './schedule.js';
 import * as K from './kayit.js';
+import { servisAcik } from './gonder.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +18,9 @@ function basHTML(baslik, alt, dugme, tur, deneme) {
       <h1 class="display">${esc(baslik)}</h1>
     </header>
     <button class="btn-primary btn-apply" data-basvuru="${tur}">+ ${esc(dugme)}</button>
-    <p class="preview-note">Önizleme: başvurular yalnız bu cihazda saklanır, hiçbir yere gönderilmez.
+    <p class="preview-note">${servisAcik()
+      ? 'Başvuru tabloya, izin ekran görüntüsü Drive klasörüne gider. Onaylar şimdilik tabloda veriliyor; buradaki onay düğmeleri yalnız deneme.'
+      : 'Önizleme: başvurular yalnız bu cihazda saklanır, hiçbir yere gönderilmez.'}
       ${deneme ? '<button type="button" data-deneme-sil>Deneme kayıtlarını sil</button>' : ''}</p>`;
 }
 
@@ -90,7 +93,7 @@ function kayitHTML(db, kurs, k, bugun) {
       ${K.onayGerekir(k) ? onaySatiri(k, onaylayanlar) : ''}
       <div class="rec-foot">
         ${durumHTML(k, onaylayanlar)}
-        ${k.deneme ? '<span class="chip" data-s="haftaSonu">Deneme</span>' : ''}
+        ${k.deneme ? `<span class="chip" data-s="haftaSonu">${k.gonderildi ? 'Tabloda' : 'Deneme'}</span>` : ''}
       </div>
     </article>`;
 }
@@ -214,7 +217,7 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun }) {
       ${k.hoca ? `<p class="gerekce">Sorumlu hoca: ${esc(K.hocaUnvanli(kurs, k.hoca))}</p>` : ''}
       ${k.olaganDisi ? `<p class="gerekce">Olağan dışı: ${esc(k.gerekce || '')}</p>` : ''}
       ${K.onayGerekir(k) ? onaySatiri(k, onaylayanlar) : ''}
-      <div class="rec-foot">${durumHTML(k, onaylayanlar)}${k.deneme ? '<span class="chip" data-s="haftaSonu">Deneme</span>' : ''}</div>
+      <div class="rec-foot">${durumHTML(k, onaylayanlar)}${k.deneme ? `<span class="chip" data-s="haftaSonu">${k.gonderildi ? 'Tabloda' : 'Deneme'}</span>` : ''}</div>
     </article>`;
   };
 
