@@ -88,40 +88,59 @@ for r in sira:
 s2_xml = sayfa(s2, [22, 46, 15, 13, 17, 13, 11, 20, 20], don=(1, 1))
 
 # ---------- 4) İzin Listesi ----------
-s4 = [[hucre(f'{kol(i+1)}1', t, BASLIK) for i, t in enumerate(['Asistan', 'İlk izin günü', 'Son izin günü', 'Mesai günü', 'Kullanılan', 'Yıl'])]]
+kural = kurs['izinKurali']; blok = kural['blokMesaiGunu']; yaz_ay = kural['yazAylari']
+donem = lambda t: 'Yaz' if t.month in yaz_ay else 'Kış'
+s4 = [[hucre(f'{kol(i+1)}1', t, BASLIK) for i, t in enumerate(['Asistan', 'İlk izin günü', 'Son izin günü', 'Mesai günü', 'Dönem', 'Yıl', 'Olağan dışı'])]]
 izinler = sorted(kurs['izinler'], key=lambda x: (sira.index(x['r']), x['from']))
 for x in izinler:
-    sat = len(s4) + 1; a, b = d(x['from']), d(x['to'])
-    toplam = is_gunu(a, b)
-    kull = 0 if a > bugun else is_gunu(a, min(b, bugun))
-    s4.append([hucre(f'A{sat}', isim[x['r']]), hucre(f'B{sat}', seri(a), TARIH), hucre(f'C{sat}', seri(b), TARIH),
-               hucre(f'D{sat}', toplam, SAYI, f'NETWORKDAYS(B{sat},C{sat})'),
-               hucre(f'E{sat}', kull, SAYI, f'IF(B{sat}>TODAY(),0,NETWORKDAYS(B{sat},MIN(C{sat},TODAY())))'),
-               hucre(f'F{sat}', a.year, SAYI, f'YEAR(B{sat})')])
-s4_xml = sayfa(s4, [22, 15, 15, 12, 12, 8], don=(1, 1))
+    sat = len(s4) + 1; a_, b_ = d(x['from']), d(x['to'])
+    s4.append([hucre(f'A{sat}', isim[x['r']]), hucre(f'B{sat}', seri(a_), TARIH), hucre(f'C{sat}', seri(b_), TARIH),
+               hucre(f'D{sat}', is_gunu(a_, b_), SAYI, f'NETWORKDAYS(B{sat},C{sat})'),
+               hucre(f'E{sat}', donem(a_), SAYI, f'IF(AND(MONTH(B{sat})>=4,MONTH(B{sat})<=9),"Yaz","Kış")'),
+               hucre(f'F{sat}', a_.year, SAYI, f'YEAR(B{sat})'),
+               hucre(f'G{sat}', None, SAYI)])
+s4_xml = sayfa(s4, [22, 15, 15, 12, 9, 8, 14], don=(1, 1))
 
 # ---------- 3) İzinler (özet) ----------
-yil = bugun.year; hak = kurs['izinHakki']
+yil = bugun.year
 s3 = [[hucre('A1', f'Yıllık izin özeti · {yil}', BUYUK)],
-      [hucre(f'{kol(i+1)}2', t, BASLIK) for i, t in enumerate(['Asistan', 'Yıllık hak', 'Alınan', 'Kullanılan', 'Kalan'])]]
+      [hucre(f'{kol(i+1)}2', t, BASLIK) for i, t in enumerate(['Asistan', 'Yaz (gün)', 'Kış (gün)', 'Kullanılan', 'Kalan (gün)', 'Uyarı'])]]
+L = "'İzin Listesi'"
 for j, r in enumerate(sira):
     sat = j + 3
     kendi = [x for x in kurs['izinler'] if x['r'] == r and d(x['from']).year == yil]
-    al = sum(is_gunu(d(x['from']), d(x['to'])) for x in kendi)
-    ku = sum(0 if d(x['from']) > bugun else is_gunu(d(x['from']), min(d(x['to']), bugun)) for x in kendi)
-    L = "'İzin Listesi'"
-    s3.append([hucre(f'A{sat}', isim[r]), hucre(f'B{sat}', hak, SAYI),
-               hucre(f'C{sat}', al, SAYI, f'SUMIFS({L}!$D:$D,{L}!$A:$A,A{sat},{L}!$F:$F,{yil})'),
-               hucre(f'D{sat}', ku, SAYI, f'SUMIFS({L}!$E:$E,{L}!$A:$A,A{sat},{L}!$F:$F,{yil})'),
-               hucre(f'E{sat}', hak - al, SAYI, f'B{sat}-C{sat}')])
-s3.append([hucre(f'A{len(sira)+4}', f'Yıllık hak {hak} gün VARSAYILDI, günler Pazartesi–Cuma sayılıyor (onaylanacak).', NOT)])
-s3_xml = sayfa(s3, [22, 12, 10, 12, 10], don=(1, 2))
+    yz = sum(is_gunu(d(x['from']), d(x['to'])) for x in kendi if donem(d(x['from'])) == 'Yaz')
+    ks = sum(is_gunu(d(x['from']), d(x['to'])) for x in kendi if donem(d(x['from'])) == 'Kış')
+    kalan = 2 * blok - yz - ks
+    uyari = 'Hak aşıldı' if kalan < 0 else ('Dönemde 5 günden fazla' if max(yz, ks) > blok else '')
+    topla = lambda dnm: f'SUMIFS({L}!$D:$D,{L}!$A:$A,A{sat},{L}!$F:$F,{yil},{L}!$E:$E,"{dnm}")'
+    s3.append([hucre(f'A{sat}', isim[r]), hucre(f'B{sat}', yz, SAYI, topla('Yaz')), hucre(f'C{sat}', ks, SAYI, topla('Kış')),
+               hucre(f'D{sat}', yz + ks, SAYI, f'B{sat}+C{sat}'),
+               hucre(f'E{sat}', kalan, SAYI, f'{2 * blok}-D{sat}'),
+               f'<c r="F{sat}" s="{METIN}" t="str"><f>{escape(f"""IF(E{sat}<0,"Hak aşıldı",IF(OR(B{sat}>{blok},C{sat}>{blok}),"Dönemde {blok} günden fazla",""))""")}</f><v>{escape(uyari)}</v></c>'])
+s3.append([hucre(f'A{len(sira)+4}', f'Yılda {kural["yillikGun"]} gün: 1 yaz + 1 kış haftası ({blok} mesai günü), bölünmez. Yaz Nisan–Eylül, kış Ekim–Mart (aylar onaylanacak).', NOT)])
+s3_xml = sayfa(s3, [22, 11, 11, 12, 12, 26], don=(1, 2))
 
-# ---------- 5) Başvurular (uygulamadan dolacak) ----------
-b5 = ['No', 'Gönderim zamanı', 'Asistan', 'Tür', 'Kurs', 'Kurs başlangıcı', 'Kurs bitişi', 'Ayrılış', 'İşe dönüş', 'Mesai günü', 'Not', 'İzin belgesi (Drive linki)', 'Durum']
+# ---------- 5) Kongreler: Excel'den de onaylanabilir ----------
+onaylar = [x['ad'] for x in kurs['onaylayanlar']]
+bk = ['Asistan', 'Kongre', 'Başlangıç', 'Bitiş', 'Ayrılış', 'İşe dönüş', 'Mesai günü'] + [f'{a_} (Onay/Red)' for a_ in onaylar] + ['Durum', 'İzin belgesi (Drive linki)']
+s6 = [[hucre(f'{kol(i+1)}1', t, BASLIK) for i, t in enumerate(bk)]]
+for sat in range(2, 22):
+    formul = (f'IF(A{sat}="","",IF(OR(H{sat}="Red",I{sat}="Red",J{sat}="Red"),"Reddedildi",'
+              f'IF(AND(H{sat}="Onay",I{sat}="Onay",J{sat}="Onay"),"Onaylandı","Onay bekliyor")))')
+    s6.append([hucre(f'A{sat}', None), hucre(f'B{sat}', None), hucre(f'C{sat}', None, TARIH), hucre(f'D{sat}', None, TARIH),
+               hucre(f'E{sat}', None, TARIH), hucre(f'F{sat}', None, TARIH),
+               f'<c r="G{sat}" s="{SAYI}" t="str"><f>{escape(f"""IF(OR(E{sat}="",F{sat}=""),"",NETWORKDAYS(E{sat},F{sat}-1))""")}</f><v></v></c>',
+               hucre(f'H{sat}', None, SAYI), hucre(f'I{sat}', None, SAYI), hucre(f'J{sat}', None, SAYI),
+               f'<c r="K{sat}" s="{SAYI}" t="str"><f>{escape(formul)}</f><v></v></c>', hucre(f'L{sat}', None)])
+s6_xml = sayfa(s6, [22, 34, 12, 12, 12, 12, 11, 17, 17, 17, 15, 24], don=(1, 1))
+
+# ---------- 6) Başvurular (uygulamadan dolacak) ----------
+b5 = ['No', 'Gönderim zamanı', 'Asistan', 'Tür', 'Kurs / kongre', 'Başlangıç', 'Bitiş', 'Ayrılış', 'İşe dönüş', 'Mesai günü',
+      'Olağan dışı gerekçesi', 'Not', 'İzin belgesi (Drive linki)'] + [f'{a_} onayı' for a_ in onaylar] + ['Durum']
 s5 = [[hucre(f'{kol(i+1)}1', t, BASLIK) for i, t in enumerate(b5)],
-      [hucre('A2', 'Uygulamadan gönderilen başvurular buraya satır satır düşecek. Durum sütunundan onaylayacaksın.', NOT)]]
-s5_xml = sayfa(s5, [6, 18, 22, 12, 38, 15, 13, 12, 12, 11, 24, 26, 18], don=(0, 1))
+      [hucre('A2', 'Uygulamadan gönderilen başvurular buraya satır satır düşecek.', NOT)]]
+s5_xml = sayfa(s5, [6, 18, 22, 11, 34, 12, 12, 12, 12, 11, 24, 22, 26, 12, 12, 12, 15], don=(0, 1))
 
 STYLES = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -160,7 +179,7 @@ STYLES = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 STYLES = STYLES.replace('<numFmts count="1"><numFmt numFmtId="164" formatCode="dd.mm.yyyy"/></numFmts>\n', '') \
                .replace('<fonts count="5">', '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd.mm.yyyy"/></numFmts>\n<fonts count="5">')
 
-sayfalar = [('Kurs Takibi', s1_xml), ('Kurs Katılımları', s2_xml), ('İzinler', s3_xml), ('İzin Listesi', s4_xml), ('Başvurular', s5_xml)]
+sayfalar = [('Kurs Takibi', s1_xml), ('Kurs Katılımları', s2_xml), ('İzinler', s3_xml), ('İzin Listesi', s4_xml), ('Kongreler', s6_xml), ('Başvurular', s5_xml)]
 with zipfile.ZipFile(cikti, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + ''.join(f'<Override PartName="/xl/worksheets/sheet{i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' for i in range(1, len(sayfalar)+1)) + '</Types>')
     z.writestr('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')

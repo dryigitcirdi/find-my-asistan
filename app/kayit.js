@@ -1,8 +1,14 @@
-// Kurs ve izin kayıtları — veri katmanı.
+// Kurs, kongre ve izin kayıtları — veri katmanı.
 //
 // ÖNİZLEME AŞAMASI: yeni başvurular yalnızca bu cihazda (localStorage) tutulur,
-// hiçbir yere gönderilmez. Sistem onaylanınca denemeEkle() Apps Script servisine,
-// okuma da Drive'daki tabloya bağlanacak; arayüz aynı kalacak.
+// hiçbir yere gönderilmez. Sistem onaylanınca denemeEkle/denemeGuncelle Apps Script
+// servisine, okuma da Drive'daki tabloya bağlanacak; arayüz aynı kalacak.
+//
+// KURALLAR
+// - Yıllık izin: yılda 14 gün = 1 yaz + 1 kış haftası (haftada 5 mesai günü), bölünmez.
+//   Olağan dışı durumda bölünebilir: gerekçe + onay ister.
+// - Kongre ve olağan dışı izin: üç onay (Özer, Yiğit, Serkan). Resmi izin belgesi onaydan
+//   sonra eklenir. Kurs ve normal izin haftasında belge başvuruda zorunlu.
 import * as S from './schedule.js';
 
 const ANAHTAR = 'asistan-panel/kurs-deneme';
@@ -11,14 +17,47 @@ export const AY_KISA = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu'
 export function denemeKayitlari() {
   try { return JSON.parse(localStorage.getItem(ANAHTAR) || '[]'); } catch { return []; }
 }
-export function denemeEkle(kayit) {
-  const liste = denemeKayitlari();
-  liste.push(kayit);
+function yaz(liste) {
   localStorage.setItem(ANAHTAR, JSON.stringify(liste));   // doluysa hata yukarı çıksın
+}
+export function denemeEkle(kayit) { yaz([...denemeKayitlari(), kayit]); }
+export function denemeGuncelle(id, degisim) {
+  yaz(denemeKayitlari().map((k) => (k.id === id ? { ...k, ...degisim } : k)));
 }
 export function denemeSil() {
   try { localStorage.removeItem(ANAHTAR); } catch { /* gizli sekme */ }
 }
+
+/* ---------------- Onay ---------------- */
+
+export const onayGerekir = (k) => k.tur === 'kongre' || Boolean(k.olaganDisi);
+
+/** 'bekliyor' · 'onayli' · 'red' · (onay gerektirmeyenlerde kendi durumu) */
+export function onayDurumu(k, onaylayanlar) {
+  if (!onayGerekir(k)) return k.durum;
+  const o = k.onaylar || {};
+  if (onaylayanlar.some((x) => o[x.id] === 'red')) return 'red';
+  if (onaylayanlar.every((x) => o[x.id] === 'onay')) return 'onayli';
+  return 'bekliyor';
+}
+
+/** Panele ve sayımlara giren kayıtlar */
+export function gecerli(k, onaylayanlar) {
+  return onayGerekir(k) ? onayDurumu(k, onaylayanlar) === 'onayli' : k.durum !== 'red';
+}
+
+/** Önizleme: onayı taklit et (boş → onay → red → boş) */
+export function onayDondur(id, kim) {
+  const k = denemeKayitlari().find((x) => x.id === id);
+  if (!k) return;
+  const onaylar = { ...(k.onaylar || {}) };
+  if (!onaylar[kim]) onaylar[kim] = 'onay';
+  else if (onaylar[kim] === 'onay') onaylar[kim] = 'red';
+  else delete onaylar[kim];
+  denemeGuncelle(id, { onaylar });
+}
+
+/* ---------------- Kayıtlar ---------------- */
 
 /** Eski yıllık izinler + deneme başvuruları tek biçimde. donus = işe döndüğü ilk gün */
 export function tumKayitlar(kurs) {
@@ -30,8 +69,8 @@ export function tumKayitlar(kurs) {
 }
 
 /** Durum motorunun beklediği izin biçimi (to dahil) */
-export function izinSatirlari(kayitlar) {
-  return kayitlar.filter((k) => k.durum !== 'red').map((k) => ({
+export function izinSatirlari(kayitlar, onaylayanlar) {
+  return kayitlar.filter((k) => gecerli(k, onaylayanlar)).map((k) => ({
     r: k.r, from: k.ayrilis, to: S.addDays(k.donus, -1), type: k.tur, kurs: k.kurs || null
   }));
 }
@@ -55,20 +94,30 @@ export function aralik(a, b) {
   return `${x.getDate()}–${y.getDate()} ${ay(x)} ${x.getFullYear()}`;
 }
 
-/** Bir yılın yıllık izin özeti (mesai günü) */
-export function izinOzeti(kayitlar, r, yil, bugun, hak) {
+/* ---------------- Yıllık izin ---------------- */
+
+export const donem = (tarih, kural) => (kural.yazAylari.includes(Number(tarih.slice(5, 7))) ? 'yaz' : 'kis');
+export const DONEM_ADI = { yaz: 'Yaz', kis: 'Kış' };
+
+/** Bir takvim yılının izin özeti (mesai günü). Hak = 2 blok. */
+export function izinOzeti(kayitlar, r, yil, kural, onaylayanlar) {
   const liste = kayitlar
-    .filter((k) => k.r === r && k.tur === 'yillik' && k.durum !== 'red' && k.ayrilis.slice(0, 4) === yil)
+    .filter((k) => k.r === r && k.tur === 'yillik' && k.ayrilis.slice(0, 4) === yil && gecerli(k, onaylayanlar))
     .sort((a, b) => a.ayrilis.localeCompare(b.ayrilis));
-  let alinan = 0, kullanilan = 0;
-  for (const k of liste) {
-    alinan += gunSay(k.ayrilis, k.donus).mesai;
-    const yarin = S.addDays(bugun, 1);
-    const son = k.donus < yarin ? k.donus : yarin;
-    if (k.ayrilis < son) kullanilan += gunSay(k.ayrilis, son).mesai;
-  }
-  return { liste, alinan, kullanilan, planlanan: alinan - kullanilan, kalan: hak - alinan };
+  const gun = { yaz: 0, kis: 0 };
+  for (const k of liste) gun[donem(k.ayrilis, kural)] += gunSay(k.ayrilis, k.donus).mesai;
+  const toplam = gun.yaz + gun.kis;
+  return { liste, ...gun, toplam, kalan: 2 * kural.blokMesaiGunu - toplam };
 }
+
+/** "1 hafta" · "3 gün" · "2 gün fazla" */
+export function kalanMetni(kalan, blok) {
+  if (kalan < 0) return `${-kalan} gün fazla`;
+  if (kalan === 0) return 'bitti';
+  return kalan % blok === 0 ? `${kalan / blok} hafta` : `${kalan} gün`;
+}
+
+/* ---------------- Kurs ---------------- */
 
 /** Bir asistanın tamamladığı ve planladığı kurslar */
 export function kursDurumu(kurs, kayitlar, r, bugun) {

@@ -13,12 +13,21 @@ Yapılan: alt sekmeler (Panel · İzinler · Kurslar), başvuru formu (belge zor
 katılımları + 5 yıllık izin), `tools/make-xlsx.py` (taslak Excel).
 Başvurular şimdilik yalnız cihazda (`localStorage`); sunucu yok.
 
-**Kullanıcıdan beklenen kararlar** (bunlar netleşmeden servis yazılmayacak):
-1. Onay akışı: belge yeterli mi, yoksa tabloda "Onayla" şart mı?
-2. Yıllık hak kaç gün, sayım mesai günü mü takvim günü mü, resmi tatil düşsün mü?
-3. Yıllık izinde de ekran görüntüsü zorunlu mu?
-4. Asistan kodu olsun mu (başkası adına başvuru engeli)?
-5. Tahir Koray Excel'de yoktu — kursları doldurulacak mı?
+**Verilen kararlar (08.12.2026):**
+- Yıllık izin yılda 14 gün: 1 yaz + 1 kış haftası (5 mesai günü), bölünmez; olağan dışı
+  durumda bölünebilir (gerekçe + onay).
+- Kongre: Özer, Yiğit, Serkan — üçünün de onayı. Biri reddederse reddedilir (varsayım).
+
+**Prototipteki varsayımlar (onay bekliyor):**
+- Yaz Nisan–Eylül, kış Ekim–Mart; takvim yılı.
+- Bölünmüş izin de aynı üç kişinin onayına düşer.
+- Kongre ve bölünmüş izinde resmi izin belgesi onaydan SONRA eklenir; kurs ve normal
+  izin haftasında belge başvuruda zorunlu.
+- Kurslarda üç onay yok (belge ekleyince listeye/panele düşer, tabloda kontrol edilir).
+
+**Hâlâ açık:** asistan kodu (başkası adına başvuru), onaylayan kodları, Tahir Koray'ın
+kursları, kursta üç onay gerekip gerekmediği. Veri uyarısı: Can Eser'in 2026 izin
+kayıtları 12 mesai günü (hakkın 2 üstü), Müge'nin yaz döneminde 7 gün — kaynak sekme.
 
 Sonraki adım: Apps Script'e başvuru + belge yükleme (özel Drive klasörü), tabloya yazma,
 uygulamanın tablodan okuması. Yeni Drive izni için sahibin bir kez onayı gerekecek.

@@ -21,7 +21,7 @@ export async function load() {
 
 /** Kurs ve izin kayıtları değişince durum motorunun izin listesini yeniden kur */
 export function yenile() {
-  raw.leaves = K.izinSatirlari(K.tumKayitlar(kurs));
+  raw.leaves = K.izinSatirlari(K.tumKayitlar(kurs), kurs.onaylayanlar);
 }
 
 export const kursVerisi = () => kurs;

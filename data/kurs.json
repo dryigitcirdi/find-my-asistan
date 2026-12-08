@@ -48,8 +48,6 @@
   "excelde_yok": [
     "tky"
   ],
-  "izinHakki": 20,
-  "izinHakkiVarsayim": true,
   "izinler": [
     {
       "r": "mk",
@@ -75,6 +73,33 @@
       "r": "ce",
       "from": "2026-10-16",
       "to": "2026-10-16"
+    }
+  ],
+  "izinKurali": {
+    "yillikGun": 14,
+    "blokMesaiGunu": 5,
+    "yazAylari": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "yazAylariVarsayim": true
+  },
+  "onaylayanlar": [
+    {
+      "id": "ozer",
+      "ad": "Özer"
+    },
+    {
+      "id": "yigit",
+      "ad": "Yiğit"
+    },
+    {
+      "id": "serkan",
+      "ad": "Serkan"
     }
   ]
 }

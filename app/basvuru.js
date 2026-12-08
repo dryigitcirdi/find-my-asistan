@@ -1,4 +1,6 @@
-// Kurs / yıllık izin başvuru formu. Resmi izin onayının ekran görüntüsü zorunlu.
+// Başvuru formu: kurs · kongre · yıllık izin.
+// Kurs ve normal izin haftası: resmi izin onayının ekran görüntüsü zorunlu.
+// Kongre ve bölünmüş izin: önce üç onay, belge onaydan sonra eklenir.
 import * as S from './schedule.js';
 import * as K from './kayit.js';
 import { open, close, closeBtn } from './sheet.js';
@@ -33,9 +35,41 @@ async function gorselHazirla(file) {
   }
 }
 
+const YUKLEME = (zorunlu) => `
+  <label class="upload">
+    <input type="file" name="belge" accept="image/*">
+    <span data-yukle>Resmi izin onay ekran görüntüsünü ekle ${zorunlu ? '<b>(zorunlu)</b>' : ''}</span>
+    <img data-onizleme hidden alt="Seçilen belge">
+  </label>`;
+
+/** Dosya alanını bağlar; seçilen belge (ya da null) geri çağrıya verilir */
+function belgeBagla(form, degisti) {
+  const q = (s) => form.querySelector(s);
+  form.elements.belge.addEventListener('change', async () => {
+    const dosya = form.elements.belge.files[0];
+    const img = q('[data-onizleme]');
+    img.hidden = true;
+    let sonuc = null;
+    if (dosya) {
+      q('[data-yukle]').textContent = 'Görsel hazırlanıyor…';
+      try {
+        sonuc = await gorselHazirla(dosya);
+        img.src = sonuc.onizleme;
+        img.hidden = false;
+        q('[data-yukle]').innerHTML = `✓ ${esc(sonuc.ad)} — <u>değiştir</u>`;
+      } catch {
+        q('[data-yukle]').textContent = 'Görsel okunamadı. Ekran görüntüsü (PNG/JPG) seç.';
+      }
+    }
+    degisti(sonuc);
+  });
+}
+
 export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
   let secim = tur || 'kurs';
   let belge = null;
+  const kural = kurs.izinKurali;
+  const blok = kural.blokMesaiGunu;
 
   const varsayilanR = settings().asistanId ||
     (db.residents.find((r) => (settings().kullanan || '').toLocaleLowerCase('tr')
@@ -43,12 +77,13 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
 
   const sheet = open(`
     <div class="sheet-head">
-      <div><h2>Başvuru</h2><p class="p-sub"><span>Resmi izin onayı olmadan gönderilemez</span></p></div>
+      <div><h2>Başvuru</h2><p class="p-sub"><span data-alt></span></p></div>
       ${closeBtn}
     </div>
     <form id="basvuru" novalidate>
       <div class="seg">
         <button type="button" data-tur="kurs">Kurs</button>
+        <button type="button" data-tur="kongre">Kongre</button>
         <button type="button" data-tur="yillik">Yıllık izin</button>
       </div>
 
@@ -57,7 +92,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
           ${db.residents.map((r) => `<option value="${r.id}"${r.id === varsayilanR ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}
         </select></label>
 
-      <div data-kurs-alanlari>
+      <div data-for="kurs" class="grup">
         <label class="field"><span>Kurs adı</span>
           <select name="kurs"><option value="">Seç…</option>
             ${kurs.kurslar.map((ad) => `<option>${esc(ad)}</option>`).join('')}
@@ -65,28 +100,37 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
           </select></label>
         <label class="field" data-diger hidden><span>Kursun tam adı</span>
           <input name="diger" maxlength="100" autocomplete="off"></label>
-        <div class="field-row">
-          <label class="field"><span>Kurs başlangıcı</span><input type="date" name="kursBas"></label>
-          <label class="field"><span>Kurs bitişi</span><input type="date" name="kursBit"></label>
-        </div>
+      </div>
+      <div data-for="kongre" class="grup">
+        <label class="field"><span>Kongrenin adı</span>
+          <input name="kongre" maxlength="120" autocomplete="off" placeholder="Örn. TOTBİD Ulusal Kongresi"></label>
+      </div>
+      <div data-for="kurs kongre" class="field-row">
+        <label class="field"><span data-etkinlik="Başlangıcı"></span><input type="date" name="etkBas"></label>
+        <label class="field"><span data-etkinlik="Bitişi"></span><input type="date" name="etkBit"></label>
       </div>
 
-      <div class="field-row">
+      <div data-for="yillik" class="grup">
+        <label class="field" data-hafta><span>İzin haftası</span><input type="date" name="hafta">
+          <small>Haftanın herhangi bir gününü seç; Pazartesi–Cuma alınır</small></label>
+        <label class="onay-kutu"><input type="checkbox" name="olagandisi">
+          <span>Olağan dışı durum: izni bölmem gerekiyor<small>Üç onay ve gerekçe ister</small></span></label>
+        <label class="field" data-gerekce hidden><span>Gerekçe</span><textarea name="gerekce" rows="2" maxlength="300"></textarea></label>
+      </div>
+
+      <div data-for="tarih" class="field-row">
         <label class="field"><span>Ayrılacağın gün</span><input type="date" name="ayrilis"><small>o gün klinikte yoksun</small></label>
         <label class="field"><span>İşe döneceğin gün</span><input type="date" name="donus"><small>klinikte olduğun ilk gün</small></label>
       </div>
       <p class="calc" data-calc></p>
 
-      <label class="upload">
-        <input type="file" name="belge" accept="image/*">
-        <span data-yukle>Resmi izin onay ekran görüntüsünü ekle <b>(zorunlu)</b></span>
-        <img data-onizleme hidden alt="Seçilen belge">
-      </label>
+      <div data-belge-alani>${YUKLEME(true)}</div>
+      <p class="belge-sonra" data-belge-sonra hidden>Resmi izin belgesi, üç onay verildikten sonra eklenecek.</p>
 
       <label class="field"><span>Not (isteğe bağlı)</span><textarea name="not" rows="2" maxlength="200"></textarea></label>
 
       <div class="warns" data-uyarilar></div>
-      <button type="submit" class="btn-primary" disabled>Başvuruyu gönder</button>
+      <button type="submit" class="btn-primary" disabled>Gönder</button>
       <p class="eksik-not" data-eksik></p>
     </form>`);
 
@@ -94,43 +138,76 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
   const el = (ad) => form.elements[ad];
   const q = (s) => form.querySelector(s);
 
-  const oku = () => ({
-    r: el('r').value,
-    kurs: el('kurs').value === DIGER ? el('diger').value.trim() : el('kurs').value,
-    kursBas: el('kursBas').value, kursBit: el('kursBit').value,
-    ayrilis: el('ayrilis').value, donus: el('donus').value,
-    not: el('not').value.trim()
-  });
+  const olagan = () => secim === 'yillik' && el('olagandisi').checked;
+  const haftaModu = () => secim === 'yillik' && !el('olagandisi').checked;
+  const onayli = () => secim === 'kongre' || olagan();       // üç onay gerektiren
+
+  function oku() {
+    const v = {
+      r: el('r').value,
+      ad: secim === 'kurs' ? (el('kurs').value === DIGER ? el('diger').value.trim() : el('kurs').value)
+        : secim === 'kongre' ? el('kongre').value.trim() : null,
+      etkBas: el('etkBas').value, etkBit: el('etkBit').value,
+      ayrilis: el('ayrilis').value, donus: el('donus').value,
+      gerekce: el('gerekce').value.trim(), not: el('not').value.trim()
+    };
+    if (haftaModu()) {
+      const h = el('hafta').value;
+      v.ayrilis = h ? S.weekOf(h)[0] : '';
+      v.donus = h ? S.addDays(v.ayrilis, 7) : '';
+    }
+    return v;
+  }
 
   function degerlendir() {
+    const goster = (secici, evet) => form.querySelectorAll(secici).forEach((x) => { x.hidden = !evet; });
+    goster('[data-for="kurs"]', secim === 'kurs');
+    goster('[data-for="kongre"]', secim === 'kongre');
+    goster('[data-for="kurs kongre"]', secim !== 'yillik');
+    goster('[data-for="yillik"]', secim === 'yillik');
+    goster('[data-for="tarih"]', !haftaModu());
+    goster('[data-hafta]', haftaModu());
+    goster('[data-gerekce]', olagan());
+    goster('[data-diger]', secim === 'kurs' && el('kurs').value === DIGER);
+    goster('[data-belge-alani]', !onayli());
+    goster('[data-belge-sonra]', onayli());
+    form.querySelectorAll('[data-tur]').forEach((b) => b.toggleAttribute('data-on', b.dataset.tur === secim));
+    form.querySelectorAll('[data-etkinlik]').forEach((x) => {
+      x.textContent = `${secim === 'kongre' ? 'Kongre' : 'Kurs'} ${x.dataset.etkinlik.toLocaleLowerCase('tr')}`;
+    });
+    sheet.querySelector('[data-alt]').textContent =
+      onayli() ? 'Üç onaydan sonra resmi izin belgesi eklenir' : 'Resmi izin onayı olmadan gönderilemez';
+    q('button[type="submit"]').textContent = onayli() ? 'Onaya gönder' : 'Başvuruyu gönder';
+
     const v = oku();
     const eksik = [], hata = [], uyari = [];
-
-    q('[data-kurs-alanlari]').hidden = secim !== 'kurs';
-    q('[data-diger]').hidden = el('kurs').value !== DIGER;
-    form.querySelectorAll('[data-tur]').forEach((b) =>
-      b.toggleAttribute('data-on', b.dataset.tur === secim));
-
     if (!v.r) eksik.push('asistan');
-    if (secim === 'kurs') {
-      if (!v.kurs) eksik.push('kurs adı');
-      if (!v.kursBas) eksik.push('kurs başlangıcı');
-      if (!v.kursBit) eksik.push('kurs bitişi');
-      if (v.kursBas && v.kursBit && v.kursBit < v.kursBas) hata.push('Kurs bitişi başlangıçtan önce olamaz.');
+    if (secim !== 'yillik') {
+      if (!v.ad) eksik.push(secim === 'kongre' ? 'kongre adı' : 'kurs adı');
+      if (!v.etkBas) eksik.push('başlangıç');
+      if (!v.etkBit) eksik.push('bitiş');
+      if (v.etkBas && v.etkBit && v.etkBit < v.etkBas) hata.push('Bitiş tarihi başlangıçtan önce olamaz.');
     }
-    if (!v.ayrilis) eksik.push('ayrılış günü');
-    if (!v.donus) eksik.push('dönüş günü');
-    if (!belge) eksik.push('izin ekran görüntüsü');
-    if (v.ayrilis && v.donus && v.donus <= v.ayrilis) hata.push('İşe dönüş günü, ayrılış gününden sonra olmalı.');
+    if (haftaModu()) {
+      if (!v.ayrilis) eksik.push('izin haftası');
+    } else {
+      if (!v.ayrilis) eksik.push('ayrılış günü');
+      if (!v.donus) eksik.push('dönüş günü');
+      if (v.ayrilis && v.donus && v.donus <= v.ayrilis) hata.push('İşe dönüş günü, ayrılış gününden sonra olmalı.');
+    }
+    if (olagan() && v.gerekce.length < 10) eksik.push('gerekçe');
+    if (!onayli() && !belge) eksik.push('izin ekran görüntüsü');
 
-    const gecerliAralik = v.ayrilis && v.donus && v.donus > v.ayrilis;
     let ozet = '';
-    if (gecerliAralik) {
+    if (v.ayrilis && v.donus && v.donus > v.ayrilis) {
       const g = K.gunSay(v.ayrilis, v.donus);
-      ozet = `<b>${g.mesai}</b> mesai günü · ${g.takvim} takvim günü klinikte yoksun`;
+      const dnm = K.DONEM_ADI[K.donem(v.ayrilis, kural)];
+      ozet = haftaModu()
+        ? `<b>${esc(K.aralik(v.ayrilis, S.addDays(v.ayrilis, 4)))}</b> · ${blok} mesai günü · ${dnm.toLocaleLowerCase('tr')} haftası`
+        : `<b>${g.mesai}</b> mesai günü · ${g.takvim} takvim günü klinikte yoksun`;
 
-      if (secim === 'kurs' && v.kursBas && v.kursBit && (v.kursBas < v.ayrilis || v.kursBit >= v.donus)) {
-        uyari.push('Kurs tarihleri, ayrılış–dönüş aralığının dışında kalıyor.');
+      if (secim !== 'yillik' && v.etkBas && v.etkBit && (v.etkBas < v.ayrilis || v.etkBit >= v.donus)) {
+        uyari.push('Etkinlik tarihleri, ayrılış–dönüş aralığının dışında kalıyor.');
       }
       if (v.r) {
         const nobet = db.duties.filter((d) => d.r === v.r && d.d >= v.ayrilis && d.d < v.donus);
@@ -141,11 +218,19 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
           }).join(', ');
           uyari.push(`Bu tarihlerde nöbetin var: ${liste}. Nöbet değişimi gerekiyor.`);
         }
-        const cakisan = kayitlar.some((k) => k.r === v.r && k.durum !== 'red' && k.ayrilis < v.donus && v.ayrilis < k.donus);
+        const cakisan = kayitlar.some((k) => k.r === v.r && K.gecerli(k, kurs.onaylayanlar) && k.ayrilis < v.donus && v.ayrilis < k.donus);
         if (cakisan) uyari.push('Bu tarihlerde zaten bir kaydın var.');
+
         if (secim === 'yillik') {
-          const o = K.izinOzeti(kayitlar, v.r, v.ayrilis.slice(0, 4), bugun, kurs.izinHakki);
-          if (g.mesai > o.kalan) uyari.push(`Yıllık hakkı aşıyor (kalan ${o.kalan} gün).`);
+          const o = K.izinOzeti(kayitlar, v.r, v.ayrilis.slice(0, 4), kural, kurs.onaylayanlar);
+          const anahtar = K.donem(v.ayrilis, kural);
+          if (haftaModu() && o[anahtar] > 0) {
+            hata.push(`Bu yıl ${dnm.toLocaleLowerCase('tr')} haftan kullanılmış (${o[anahtar]} gün). Zorunluysa “olağan dışı durum” seçeneğini işaretle.`);
+          } else if (haftaModu() && o.kalan < blok) {
+            hata.push(`Yıllık hakkından ${Math.max(0, o.kalan)} gün kalmış; tam hafta alınamıyor.`);
+          } else if (olagan() && g.mesai > o.kalan) {
+            uyari.push(`Yıllık hakkı aşıyor (kalan ${Math.max(0, o.kalan)} gün).`);
+          }
         }
       }
     }
@@ -164,39 +249,22 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
     b.addEventListener('click', () => { secim = b.dataset.tur; degerlendir(); }));
   form.addEventListener('input', degerlendir);
   form.addEventListener('change', degerlendir);
-
-  el('belge').addEventListener('change', async () => {
-    const dosya = el('belge').files[0];
-    belge = null;
-    const img = q('[data-onizleme]');
-    img.hidden = true;
-    if (dosya) {
-      q('[data-yukle]').textContent = 'Görsel hazırlanıyor…';
-      try {
-        belge = await gorselHazirla(dosya);
-        img.src = belge.onizleme;
-        img.hidden = false;
-        q('[data-yukle]').innerHTML = `✓ ${esc(belge.ad)} — <u>değiştir</u>`;
-      } catch {
-        q('[data-yukle]').textContent = 'Görsel okunamadı. Ekran görüntüsü (PNG/JPG) seç.';
-      }
-    }
-    degerlendir();
-  });
+  belgeBagla(form, (b) => { belge = b; degerlendir(); });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!degerlendir()) return;
     const v = oku();
+    const etkinlik = secim !== 'yillik';
     try {
       K.denemeEkle({
         id: `d${Date.now()}`, r: v.r, tur: secim,
-        kurs: secim === 'kurs' ? v.kurs : null,
-        kursBas: secim === 'kurs' ? v.kursBas : null,
-        kursBit: secim === 'kurs' ? v.kursBit : null,
+        kurs: etkinlik ? v.ad : null,
+        kursBas: etkinlik ? v.etkBas : null, kursBit: etkinlik ? v.etkBit : null,
         ayrilis: v.ayrilis, donus: v.donus, not: v.not,
-        belge: { ad: belge.ad, onizleme: belge.onizleme },
-        durum: 'kontrol', zaman: new Date().toISOString(), deneme: true
+        olaganDisi: olagan(), gerekce: olagan() ? v.gerekce : null,
+        belge: onayli() ? null : { ad: belge.ad, onizleme: belge.onizleme },
+        onaylar: {}, durum: 'kontrol', zaman: new Date().toISOString(), deneme: true
       });
     } catch {
       q('[data-eksik]').textContent = 'Kaydedilemedi: cihaz deposu dolu olabilir.';
@@ -208,4 +276,27 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
   });
 
   degerlendir();
+}
+
+/** Üç onay çıktıktan sonra resmi izin belgesini ekleme */
+export function openBelgeEkle(id, onSaved) {
+  let belge = null;
+  const sheet = open(`
+    <div class="sheet-head">
+      <div><h2>İzin belgesi</h2><p class="p-sub"><span>Resmi izin onayının ekran görüntüsü</span></p></div>
+      ${closeBtn}
+    </div>
+    <form id="basvuru" novalidate>
+      ${YUKLEME(true)}
+      <button type="submit" class="btn-primary" disabled>Belgeyi kaydet</button>
+    </form>`);
+  const form = sheet.querySelector('#basvuru');
+  belgeBagla(form, (b) => { belge = b; form.querySelector('button[type="submit"]').disabled = !belge; });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!belge) return;
+    K.denemeGuncelle(id, { belge: { ad: belge.ad, onizleme: belge.onizleme } });
+    close();
+    onSaved();
+  });
 }

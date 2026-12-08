@@ -1008,9 +1008,9 @@ body {
 .chip[data-d="red"]     { background: hsl(353 82% 58% / .2);  border-color: hsl(353 82% 62% / .42); color: hsl(353 92% 84%); }
 
 /* ---------- Kurs durumu renkleri (panel) ---------- */
-.chip[data-s="kurs"] { background: hsl(268 70% 62% / .18); border-color: hsl(268 70% 66% / .4); color: hsl(268 90% 87%); }
-.cell[data-s="kurs"] { background: linear-gradient(180deg, hsl(268 68% 62%), hsl(262 62% 52%)); }
-.cal-d[data-s="kurs"] { background: hsl(268 66% 56% / .6); color: #fff; font-weight: 600; }
+.chip[data-s="kurs"], .chip[data-s="kongre"] { background: hsl(268 70% 62% / .18); border-color: hsl(268 70% 66% / .4); color: hsl(268 90% 87%); }
+.cell[data-s="kurs"], .cell[data-s="kongre"] { background: linear-gradient(180deg, hsl(268 68% 62%), hsl(262 62% 52%)); }
+.cal-d[data-s="kurs"], .cal-d[data-s="kongre"] { background: hsl(268 66% 56% / .6); color: #fff; font-weight: 600; }
 
 /* ---------- Başvuru formu ---------- */
 #basvuru { display: grid; gap: 14px; }
@@ -1076,3 +1076,56 @@ body {
 .lrow .progress { margin-top: 0; }
 .lrow .leaves li { justify-content: space-between; font-size: 13px; }
 .lrow .leaves li span:last-child { color: var(--text-3); font-size: 12px; }
+
+/* ---------- Kural notu, onay satırı, kongre ---------- */
+.kural {
+  margin: 14px 2px 0; font-size: 12.5px; line-height: 1.55; color: var(--text-3);
+}
+.kural b { color: var(--text-2); font-weight: 600; }
+.onaylar { display: flex; gap: 7px; margin-top: 13px; }
+.onay {
+  flex: 1; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  padding: 8px 6px; border-radius: 11px; color: var(--text-3);
+  background: rgba(255,255,255,.05); border: 1px solid var(--hairline-strong);
+  transition: transform .3s var(--spring), background .3s var(--ease);
+}
+.onay:active { transform: scale(.95); }
+.onay b { font-weight: 700; }
+.onay[data-d="onay"] { color: hsl(152 70% 80%); background: hsl(152 62% 48% / .18); border-color: hsl(152 62% 55% / .4); }
+.onay[data-d="red"]  { color: hsl(353 92% 84%); background: hsl(353 82% 58% / .2);  border-color: hsl(353 82% 62% / .45); }
+.chip[data-d="bekliyor"] { background: hsl(44 90% 58% / .15); border-color: hsl(44 90% 62% / .35); color: hsl(44 96% 80%); }
+.belge-ekle {
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  color: hsl(44 96% 80%); background: hsl(44 90% 60% / .14);
+  border: 1px solid hsl(44 90% 62% / .34); border-radius: 9px; padding: 6px 10px;
+}
+.gerekce { margin: 11px 0 0; font-size: 12.5px; color: var(--text-2); }
+
+/* İzin tablosu: yaz · kış · kalan */
+.lhead, .lrow summary { grid-template-columns: 34px 1fr 52px 52px 74px; }
+.lnum--bos { color: var(--text-3); }
+.lnum--tam { color: hsl(152 68% 66%); font-weight: 700; }
+.lnum--kalan { font-size: 13.5px; }
+.leaves li small { display: block; font-size: 11px; color: var(--text-3); }
+
+/* Dört sekme: rozet */
+.tabbar button { position: relative; }
+.tab-rozet {
+  position: absolute; top: 3px; right: calc(50% - 22px);
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px;
+  font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+  color: #12060a; background: hsl(36 96% 66%);
+}
+.tab-rozet[hidden] { display: none; }
+
+#basvuru .grup { display: grid; gap: 14px; }
+.onay-kutu { display: flex; gap: 11px; align-items: flex-start; font-size: 13.5px; cursor: pointer; }
+.onay-kutu input { width: 20px; height: 20px; margin-top: 1px; accent-color: hsl(36 96% 62%); flex: none; }
+.onay-kutu small { display: block; font-size: 11.5px; color: var(--text-3); }
+.belge-sonra {
+  margin: 0; padding: 11px 13px; border-radius: var(--r-sm); font-size: 12.5px; color: var(--text-2);
+  background: rgba(255,255,255,.04); border: 1px dashed var(--hairline-strong);
+}
+
+/* Hak aşımı her zaman kırmızı görünsün (genel .lnum rengini ezer) */
+.lrow .lnum[data-eksi] { color: hsl(353 90% 72%); font-weight: 700; }

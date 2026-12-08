@@ -4,8 +4,8 @@ import { settings, update } from './store.js';
 import * as S from './schedule.js';
 import * as UI from './ui.js';
 import * as Sheet from './sheet.js';
-import { renderKurslar, renderIzinler } from './pages.js';
-import { openBasvuru } from './basvuru.js';
+import { renderKurslar, renderIzinler, renderKongre } from './pages.js';
+import { openBasvuru, openBelgeEkle } from './basvuru.js';
 import * as Kayit from './kayit.js';
 import { KULLANIM_KAYDI } from './config.js';
 
@@ -104,12 +104,24 @@ function sekmeIsaretle() {
   if (!bar) return;
   bar.hidden = false;
   bar.querySelectorAll('[data-tab]').forEach((b) => b.toggleAttribute('data-on', b.dataset.tab === tab));
+
+  // Onay bekleyenler: kongre önerileri ve bölünmüş izin talepleri
+  const onaylayanlar = kursVerisi().onaylayanlar;
+  const bekleyen = kayitlar().filter((k) => Kayit.onayGerekir(k) && Kayit.onayDurumu(k, onaylayanlar) === 'bekliyor');
+  const sayi = { kongre: bekleyen.filter((k) => k.tur === 'kongre').length,
+                 izinler: bekleyen.filter((k) => k.tur === 'yillik').length };
+  bar.querySelectorAll('[data-rozet]').forEach((r) => {
+    const n = sayi[r.dataset.rozet] || 0;
+    r.hidden = !n;
+    r.textContent = n;
+  });
 }
 
 function sayfaCiz() {
   const ctx = { db: db(), kurs: kursVerisi(), kayitlar: kayitlar(), bugun: today(), sekme: kursSekme };
   if (tab === 'izinler') renderIzinler(document.getElementById('izinler-root'), ctx);
   else if (tab === 'kurslar') renderKurslar(document.getElementById('kurslar-root'), ctx);
+  else if (tab === 'kongre') renderKongre(document.getElementById('kongre-root'), ctx);
 }
 
 function goTab(ad) {
@@ -133,7 +145,7 @@ function basvuruAc(tur) {
     onSaved: (secilen) => {
       yenile();                              // panel de yeni kaydı görsün
       if (secilen === 'kurs') kursSekme = 'liste';
-      goTab(secilen === 'kurs' ? 'kurslar' : 'izinler');
+      goTab({ kurs: 'kurslar', kongre: 'kongre', yillik: 'izinler' }[secilen]);
     }
   });
 }
@@ -300,7 +312,7 @@ async function kendiniOnar(err) {
 
     document.querySelectorAll('#tabbar [data-tab]').forEach((b) =>
       b.addEventListener('click', () => goTab(b.dataset.tab)));
-    for (const id of ['izinler-root', 'kurslar-root']) {
+    for (const id of ['izinler-root', 'kurslar-root', 'kongre-root']) {
       const kok = document.getElementById(id);
       if (!kok) continue;
       kok.addEventListener('click', (e) => {
@@ -308,8 +320,14 @@ async function kendiniOnar(err) {
         if (basvur) { basvuruAc(basvur.dataset.basvuru); return; }
         const s = e.target.closest('[data-sekme]');
         if (s) { kursSekme = s.dataset.sekme; sayfaCiz(); return; }
+        // Onay ve belge: değişiklikten sonra panel ve rozetler de tazelensin
+        const tazele = () => { yenile(); sekmeIsaretle(); sayfaCiz(); };
+        const onay = e.target.closest('[data-onay]');
+        if (onay) { Kayit.onayDondur(onay.dataset.id, onay.dataset.onay); tazele(); return; }
+        const be = e.target.closest('[data-belge-ekle]');
+        if (be) { openBelgeEkle(be.dataset.belgeEkle, tazele); return; }
         if (e.target.closest('[data-deneme-sil]')) {
-          Kayit.denemeSil(); yenile(); sayfaCiz();
+          Kayit.denemeSil(); tazele();
         }
       });
     }
