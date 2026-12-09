@@ -110,6 +110,21 @@ asistanını görmek için açıyor; toplam sayaç onları aşağı itiyordu. Ü
 kartı tek satırlık duruma indirildi. Kartın kendisi dört soruyu sırayla cevaplar:
 bugün nerede / kaçta çıkar → yarın ne olacak → bu hafta hangi gün yok.
 
+## Alt sekmeler — yüzen hap (09.12.2026)
+Panel · İzinler · Kurslar · Toplantı, ATAdeck'teki gibi **ortada yüzen cam bir hap** (`.tabbar` > `.dock`).
+Eskiden tam genişlikte 96px'lik düz bir bant vardı: ikonların altında home göstergesi payı boş,
+koyu bir şerit kalıyordu. Kullanıcı: "ekran alt kısmında ölü boşluk bırakıyor, ATAdeck'te çok daha iyiydi".
+**Tam genişlikte düz bant geri getirilmesin.** Kurallar:
+- `.tabbar` yalnızca şeffafa kaybolan bir geçiştir ve `pointer-events: none`; dokunuşu yalnız hap yakalar,
+  böylece geçişin altındaki içeriğe dokunmak ve kaydırmak engellenmez.
+- İçerik hapın arkasından kayar: `.day-screen` artık ekranın dibine uzanır, `.shell` ve `.page-inner`
+  alt dolgusu `--tabh` (= güvenli alan + 80px) kullanır.
+- Güvenli alan tek yerden okunur: `--sab` / `--sat` (`env(safe-area-inset-*)`). Tarayıcıda ana ekran
+  uygulamasını taklit etmek için sayfaya `:root{--sab:34px}` enjekte et (iOS Simülatörü bu Mac'te
+  kurulu değil: tam Xcode yok). Doğrulananlar: 393×852, 320×568, 820×1000; hap 56px, altında 42px.
+- Aktif sekme amber, pasif %52 beyaz; ikonlar 21px, 2px çizgi (Feather/Lucide çizgisinde). Rozet
+  (`.tab-rozet`) ikonun sağ üstünde.
+
 ## Mimari
 ```
 index.html            tek sayfa: seçim ekranı + yatay kaydırmalı hastane sayfaları

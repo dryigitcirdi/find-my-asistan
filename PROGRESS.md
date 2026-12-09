@@ -49,6 +49,14 @@ katıldığını gösteren genel görüntü").
 
 **Hâlâ açık:** Tahir Koray'ın kursları.
 
+### Alt sekme tasarımı — CANLI (v43, 09.12.2026)
+Kullanıcı canlıda alt çubuğu beğenmedi ("imgeler kötü, ekranın altında ölü boşluk, ATAdeck'te çok
+daha iyiydi"). Düz bant yerine ATAdeck'teki gibi yüzen cam hap yapıldı (`index.html` nav + `styles/app.css`
+"Alt sekmeler" bloğu; karar notu `CLAUDE.md` › "Alt sekmeler"). Tarayıcıda 3 ekran boyutunda ve 4
+sekmede doğrulandı; gerçek iPhone ve iOS Simülatörü denenmedi (Xcode yok). Kullanıcı önce/sonra
+görselini görüp "yayınla güzel" dedi: `sw.js` VERSION 42 → 43 (altbilgide "sürüm 43" görünür), push edildi.
+Telefonda (ana ekran uygulaması) gerçek görünüm kullanıcıdan teyit bekliyor.
+
 ### Başvuru servisi (`basvuru-servisi/`) — ÇALIŞIYOR, dağıtım sürüm 4 (08.12)
 - Drive › Üniversite › Asistan takip: **İzin ve Kurslar** tablosu
   (`1MWlM1HXRPbU2il_XiBJaFsHjs3xyc5gCB0W-80j-7Cg`) ve **İzin Onay Screenshotları** klasörü
