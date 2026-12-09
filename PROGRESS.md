@@ -3,9 +3,13 @@
 > Bu dosya **oturum kesilirse kaldığı yerden devam** edebilmek için var.
 > Yeni bir Claude Code oturumu açıldığında önce `CLAUDE.md` + bu dosya okunur.
 
-## Kurs ve izin takibi — TASLAK (08.12.2026, dal `kurs-izin`, YAYINLANMADI)
-Çalışma kopyası: `~/Desktop/cod/asistan-panel-kurs` (git worktree). Ana klasör `main`de
-kalıyor, çünkü senkron görevi oradaki her şeyi commit'leyip yayınlıyor.
+## Kurs ve izin takibi — CANLI (v42, 09.12.2026; 08.12'de taslak olarak başladı)
+Kullanıcı 09.12'de "yayınla şimdilik bakalım, eksiklikleri yavaş yavaş düzeltiriz" dedi:
+`kurs-izin` dalı `main`e hızlı ileri sarmayla girdi, `sw.js` v41 → v42.
+Çalışma kopyası: `~/Desktop/cod/asistan-panel-kurs` (git worktree, dal `kurs-izin`). Ana klasör
+`main`de kalıyor, çünkü senkron görevi oradaki her şeyi commit'leyip yayınlıyor.
+Yayın yolu: worktree'de commit → `git push origin kurs-izin:main` → ana klasörde
+`git merge --ff-only origin/main` (ana klasör geride kalırsa 29'undaki senkron push'u reddedilir).
 Önizleme: `.claude/launch.json` → `asistan-kurs` (port 4174).
 
 Yapılan: alt sekmeler (Panel · İzinler · Kurslar · Toplantı), başvuru formu (belge zorunlu,
@@ -66,11 +70,14 @@ katıldığını gösteren genel görüntü").
 - 08.12: gerçek deneme başvurusu geçti; canlı servis listeyi doğru tarihlerle veriyor.
 
 **Kalan (sırayla):**
-1. Kullanıcı `kurulum`u bir kez daha çalıştırıp onay kodlarını alacak, önizlemede deneme
-   kaydını (`d1796730258772`) kendi koduyla onaylayacak.
-2. Deneme satırı ve görseli silinecek (onayla; Drive bağlantısı dosyayı silemiyor görünüyor).
-3. Kullanıcı "yayınla" derse: `kurs-izin` → `main`, `sw.js` VERSION artır, push. Telefonda
-   dosya seçme ve onay denemesi.
+1. Kullanıcı `kurulum`u bir kez daha çalıştırıp onay kodlarını alacak (her onaylayana yalnız
+   kendi kodu), deneme kaydını (`d1796730258772`) kendi koduyla onaylayacak. Kod yoksa onay
+   ekranı "kod yanlış" der; bu yayını engellemez.
+2. Deneme satırı (Mehmet Oğuz Çolak · "Deneme" kursu) tabloda duruyor ve **yayından beri
+   herkese görünüyor** (Kurslar › Onay bekleyenler). Silinecek (kullanıcı onayıyla); görseli
+   Drive bağlantısı silemiyor, kullanıcı siler.
+3. iPhone'da dosya seçme ve onay denemesi.
+4. Yayından sonra çıkan eksikler yavaş yavaş düzeltilecek (kullanıcı 09.12).
 
 ## Durum: CANLI — https://dryigitcirdi.github.io/find-my-asistan/
 
