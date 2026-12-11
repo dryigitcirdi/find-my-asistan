@@ -2,7 +2,7 @@
 /**
  * Nöbet listesini içe aktarır.
  *
- *   node tools/import-duties.js <veri.json> [--dry]
+ *   node tools/import-duties.js <veri.json> [--dry] [--force]
  *
  * <veri.json>: { "11.2026": [[satır],[satır],...], "10.2026": [...] }
  * Her satır B..G sütunları: [Asistan, Altunizade, Maslak, Ataşehir, Atakent, Nöbet Ertesi İzin]
@@ -13,6 +13,11 @@
  * ayrıştırmak sessizce eksik veri üretiyordu — Ekim 2026 bu yüzden yarım geldi.
  *
  * Yalnızca dosyada geçen aylar değiştirilir; diğer aylar olduğu gibi kalır.
+ *
+ * VERİ KAYBI KORUMASI: kaynak sayfa yarım okunursa (bağlantı kesildi, tablo geçici
+ * boşaldı) bir ay sessizce boşalmasın diye, eski veriye göre belirgin küçülen ay varsa
+ * (nöbet < %60 ya da nöbet ertesi < %50) hiçbir şey yazılmaz, çıkış kodu 2 olur.
+ * Kaynak gerçekten böyleyse --force ile yeniden çalıştır.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -153,10 +158,39 @@ console.log(`\ntoplam: ${D.length} nöbet · ${P.length} ertesi izin`);
 console.log(`değiştirilen aylar: ${[...dokunulanAylar].sort().join(', ')}`);
 if (warnings.length) { console.log('\nuyarılar:'); [...new Set(warnings)].forEach((w) => console.log('  · ' + w)); }
 
-if (process.argv.includes('--dry')) process.exit(0);
-
 const hedef = path.join(__dirname, '..', 'data', 'schedule.json');
 const db = JSON.parse(fs.readFileSync(hedef, 'utf8'));
+
+/* ---- ay ay karşılaştırma ve veri kaybı koruması ---- */
+const sayAy = (arr, ay) => arr.filter((x) => x.d.startsWith(ay)).length;
+const aylar = [...dokunulanAylar].sort();
+const korumalar = [];
+console.log('\nay        nöbet (eski → yeni)   nöbet ertesi (eski → yeni)');
+for (const ay of aylar) {
+  const dE = sayAy(db.duties, ay), dY = sayAy(D, ay), pE = sayAy(db.postCall, ay), pY = sayAy(P, ay);
+  console.log(`${ay}    ${String(dE).padStart(3)} → ${String(dY).padEnd(3)}              ${String(pE).padStart(3)} → ${pY}`);
+  if (dE >= 8 && dY < dE * 0.6) korumalar.push(`${ay}: nöbet ${dE} → ${dY}`);
+  if (pE >= 8 && pY < pE * 0.5) korumalar.push(`${ay}: nöbet ertesi izin ${pE} → ${pY}`);
+}
+
+console.log('\nkişi başına nöbet (kimin listesi hâlâ boş, buradan görünür):');
+for (const ay of aylar) {
+  const ayNobet = D.filter((x) => x.d.startsWith(ay));
+  if (!ayNobet.length) { console.log(`  ${ay}  henüz nöbet girilmemiş`); continue; }
+  const sayim = Object.fromEntries(Object.keys(RESIDENTS).map((id) => [id, 0]));
+  ayNobet.forEach((x) => { sayim[x.r]++; });
+  console.log(`  ${ay}  ` + Object.entries(sayim).map(([id, n]) => `${id} ${n}`).join(' · '));
+}
+
+if (korumalar.length && !process.argv.includes('--force')) {
+  console.error('\nKORUMA: yeni veri eskisinden belirgin biçimde küçük, hiçbir şey yazılmadı:');
+  korumalar.forEach((k) => console.error('  · ' + k));
+  console.error('Kaynak gerçekten böyleyse --force ile yeniden çalıştır.');
+  process.exit(2);
+}
+
+if (process.argv.includes('--dry')) process.exit(0);
+
 const disinda = (x) => !dokunulanAylar.has(x.d.slice(0, 7));   // dokunulmayan aylar korunur
 
 db.duties = [...db.duties.filter(disinda), ...D].sort((a, b) => a.d.localeCompare(b.d) || a.r.localeCompare(b.r));

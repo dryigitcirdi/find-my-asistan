@@ -3,13 +3,35 @@
 > Bu dosya **oturum kesilirse kaldığı yerden devam** edebilmek için var.
 > Yeni bir Claude Code oturumu açıldığında önce `CLAUDE.md` + bu dosya okunur.
 
+## Haftalık senkron (11.12.2026, sw v44)
+Kullanıcı 11.12'de "nöbetler sistemde gözükmüyor, sonradan giriliyor, ayda 1 değil haftada 1 taransın" dedi.
+Kaynak E-Tablo gerçekten sonradan düzenleniyormuş: Aralık nöbetleri (28 nöbet, 15 nöbet ertesi izin)
+29 Kasım taramasından sonra girilmişti, uygulamada 11 Aralık'ta hiç yoktu; Kasım'da da üç nöbet takas edilmişti
+(ör. 27.11 Maslak nöbeti Metehan'dan Tarık'a geçmişti).
+- `find-my-asistan-sync`: **her pazartesi 09:00** (`0 9 * * 1`), geçen ay + bu ay + sonraki 3 ay taranır.
+- Okuma yolu değişti: Drive `read_file_content` metni tabloyu **kırpıyor** (≈13 satır) — Ekim'in yarım gelmesinin
+  ve 3 yıllık izin kaydının eksik kalmasının sebebi buydu. Artık Google Sheets `get_values` JSON'u:
+  `.sync/nobet.json` (`{ "MM.YYYY": [[satırlar]] }`, aralık `'MM.YYYY'!B1:G150`) ve `.sync/izin.json`
+  (Rotasyon Takvimi ▸ `'Yıllık izin'!A1:Z80`). Eski metin yolu çalışmaya devam eder ama KULLANILMAMALI.
+- `tools/import-duties.js` / `import-leaves.js`: ay ay "eski → yeni" tablosu ve kişi başına nöbet sayısı yazar
+  (kimin listesi henüz girilmemiş görünür). **Veri kaybı koruması:** bir ay eskisinin %60'ından (ertesi izin %50)
+  ya da yıllık izin listesi eskisinin %60'ından küçülürse hiçbir şey yazılmaz, çıkış kodu 2; `--force` ile aşılır.
+  Aynı veriyi tekrar işlemek dosyayı bayt bayt aynı bırakır (değişiklik yoksa commit yok).
+- `tools/bump-version.js`: `sw.js` VERSION'ını artırır.
+- Bu çalışmayla uygulamaya girenler: Aralık 2026, Kasım düzeltmeleri (+3 / −2 nöbet, −1 ertesi izin),
+  3 yıllık izin kaydı (Müge 17–18 Eylül, Can 16 Ekim ve 6–14 Mart).
+- **Açık:** Can Eser'in "06.03.26-14.03.26" izni Mart **2026** olarak girilmiş (geçmişte); liste sırasına göre
+  Mart 2027 olması muhtemel — tablodaki yıl düzeltilirse bir sonraki taramada oturur.
+- **Açık:** Aralık'ta T. Koray ve Müge'nin satırları boş (rotasyonda mı, henüz girilmedi mi bilinmiyor);
+  Ocak–Haziran 2027 sayfaları şimdilik yalnızca isim içeriyor.
+
 ## Kurs ve izin takibi — CANLI (v42, 09.12.2026; 08.12'de taslak olarak başladı)
 Kullanıcı 09.12'de "yayınla şimdilik bakalım, eksiklikleri yavaş yavaş düzeltiriz" dedi:
 `kurs-izin` dalı `main`e hızlı ileri sarmayla girdi, `sw.js` v41 → v42.
 Çalışma kopyası: `~/Desktop/cod/asistan-panel-kurs` (git worktree, dal `kurs-izin`). Ana klasör
 `main`de kalıyor, çünkü senkron görevi oradaki her şeyi commit'leyip yayınlıyor.
 Yayın yolu: worktree'de commit → `git push origin kurs-izin:main` → ana klasörde
-`git merge --ff-only origin/main` (ana klasör geride kalırsa 29'undaki senkron push'u reddedilir).
+`git merge --ff-only origin/main` (ana klasör geride kalırsa pazartesi senkronunun push'u reddedilir).
 Önizleme: `.claude/launch.json` → `asistan-kurs` (port 4174).
 
 Yapılan: alt sekmeler (Panel · İzinler · Kurslar · Toplantı), başvuru formu (belge zorunlu,
@@ -214,6 +236,7 @@ hastanede olduğu bardan kaldırıldı (kart metninde duruyor). Hafta sonu nöbe
   elle girilen Eylül verisini birebir üretti (44 nöbet, 26 ertesi izin, 0 fark).
 - `tools/verify.js` yayın öncesi sağlık kontrolü yapıyor; hata varsa commit yok.
 - **Ana hastane** artık kalıcı, yana kaydırmak değiştirmiyor.
+- **11.12.2026:** aylıktan haftalığa çevrildi, okuma yolu Sheets `get_values`'a geçti (en üstteki "Haftalık senkron" bölümü).
 
 ## v5 — gözlemci odaklı düzen (12.09.2026)
 - Panel artık **asistan kartıyla başlıyor**; büyük sayaç kartı tek satırlık duruma indi.

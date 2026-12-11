@@ -138,17 +138,32 @@ app/main.js           yönlendirme + olaylar
 data/schedule.json    Drive'dan aktarılan nöbet/izin/rotasyon verisi
 ```
 
-## Aylık otomatik senkron
-Zamanlanmış görev: `find-my-asistan-sync` (her ayın 29'u, 09:00).
+## Haftalık otomatik senkron
+Zamanlanmış görev: `find-my-asistan-sync` (**her pazartesi 09:00**; geçen ay + bu ay + sonraki 3 ay taranır).
 Tanım: `~/.claude/scheduled-tasks/find-my-asistan-sync/SKILL.md`
+11.12.2026'da aylıktan haftalığa çevrildi: nöbet listesi sonradan giriliyor ve değişiyor
+(Aralık nöbetleri 29 Kasım taramasından sonra girilmişti, uygulamada hiç yoktu; Kasım'da da üç nöbet takas edilmişti).
 
-Yaptığı: Drive'dan nöbet + yıllık izin tablolarını metin olarak çeker,
-`tools/import-duties.js` ve `tools/import-leaves.js` ile veriye işler,
-`tools/verify.js` ile doğrular, `sw.js` VERSION'ını artırır, commit + push eder.
-Doğrulama hata verirse commit etmez.
+Yaptığı: Google Sheets bağlayıcısının `get_values` aracıyla nöbet sayfalarını (`'MM.YYYY'!B1:G150`) ve
+Rotasyon Takvimi ▸ `'Yıllık izin'!A1:Z80` sayfasını JSON olarak `.sync/nobet.json` / `.sync/izin.json`'a yazar,
+`tools/import-duties.js` ve `tools/import-leaves.js` ile veriye işler, `tools/verify.js` ile doğrular.
+**Veri değişmediyse hiçbir şey yapmaz** (commit yok, sürüm artışı yok). Değiştiyse `tools/bump-version.js` ile
+`sw.js` VERSION'ını artırır, commit + push eder. Doğrulama hata verirse ya da içe aktarıcının veri kaybı
+koruması tetiklenirse (çıkış kodu 2) commit etmez, durumu raporlar.
+
+**Kaynağı Drive `read_file_content` ile OKUMA:** metin çıktısı tabloyu ≈13 satıra kırpar ve veri sessizce
+yarım gelir (Ekim 2026 böyle yarım girmişti, üç yıllık izin kaydı da böyle eksik kalmıştı).
+
+**Veri kaybı koruması:** bir ay eskisinin %60'ından (nöbet ertesi izin %50) ya da yıllık izin listesi
+eskisinin %60'ından küçülürse içe aktarıcı hiçbir şey yazmaz ve 2 koduyla çıkar. Kaynak gerçekten öyleyse `--force`.
 
 **Kadroya ve rotasyona dokunmaz** — onlar renk kodlarından geliyor ve 2030'a kadar dolu.
 Rotasyon değişirse elle: `node tools/import-rotation.js <xlsx>`
+
+Elle çalıştırma aynı akıştır: JSON'ları `.sync/` altına yazıp
+`node tools/import-duties.js .sync/nobet.json [--dry] [--force]`,
+`node tools/import-leaves.js .sync/izin.json [--dry] [--force]`, `node tools/verify.js`,
+değiştiyse `node tools/bump-version.js`. `--dry` yazmadan "eski → yeni" özetini gösterir.
 
 Görev yalnızca Claude uygulaması açıkken çalışır; kapalıysa bir sonraki açılışta çalışır.
 
