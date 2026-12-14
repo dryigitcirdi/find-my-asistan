@@ -98,6 +98,7 @@ function kayitHTML(db, kurs, k, bugun) {
         <div><dt>Süre</dt><dd><b>${g.mesai}</b> mesai günü · ${g.takvim} takvim günü</dd></div>
         <div><dt>İşe dönüş</dt><dd>${esc(S.formatLongDate(k.donus))}</dd></div>
         ${k.hoca ? `<div><dt>Sorumlu hoca</dt><dd>${esc(K.hocaUnvanli(kurs, k.hoca))}</dd></div>` : ''}
+        ${k.sponsor ? `<div><dt>Sponsor</dt><dd>${esc(k.sponsor)}</dd></div>` : ''}
         ${typeof k.sertifika === 'boolean' ? `<div><dt>Sertifika</dt><dd>${sertifikaAdi(k)}</dd></div>` : ''}
       </dl>
       ${K.onayGerekir(k) ? onaySatiri(k, onaylayanlar) : ''}
@@ -113,12 +114,13 @@ function kayitHTML(db, kurs, k, bugun) {
 const ISARET = { tamam: '✓', plan: '○', bek: '…' };
 const KATILIM_ADI = { tamam: 'katıldı', plan: 'onaylı, yaklaşan', bek: 'onay bekliyor' };
 
-/** "12–13 Mar 2027 · sertifikalı · Doç. Dr. …"; Excel'den gelen eski katılımda tarih yok */
+/** "12–13 Mar 2027 · sertifikalı · Doç. Dr. … · sponsor: …"; Excel'den gelen eski katılımda tarih yok */
 function katilimBilgisi(x) {
   const k = x.k;
   const parcalar = k
     ? [K.aralik(k.kursBas, k.kursBit), `${K.gunSay(k.ayrilis, k.donus).mesai} mesai günü`,
-       typeof k.sertifika === 'boolean' ? sertifikaAdi(k).toLocaleLowerCase('tr') : '', k.hoca]
+       typeof k.sertifika === 'boolean' ? sertifikaAdi(k).toLocaleLowerCase('tr') : '', k.hoca,
+       k.sponsor ? `sponsor: ${k.sponsor}` : '']
     : ['tarih kayıtlı değil'];
   if (x.d !== 'tamam') parcalar.push(KATILIM_ADI[x.d]);
   return parcalar.filter(Boolean).join(' · ');
@@ -167,7 +169,7 @@ function genelHTML(db, kurs, satirlar, kayitlar, bugun) {
       ${toplantilar.length ? toplantilar.map(satirHTML).join('') : '<p class="mbos">Henüz toplantı kaydı yok.</p>'}
     </div>
     <p class="mlejant"><span data-d="tamam">✓ katıldı</span><span data-d="plan">○ onaylı, yaklaşan</span><span data-d="bek">… onay bekliyor</span></p>
-    <p class="foot">Satıra dokununca tarih, sertifika ve sorumlu hoca açılır.</p>
+    <p class="foot">Satıra dokununca tarih, sertifika, sorumlu hoca ve sponsor açılır.</p>
     ${bos.length ? `<details class="missing card mbos-liste"><summary>Henüz kimsenin gitmediği ${bos.length} temel kurs</summary>
       <ul>${bos.map((s) => `<li>${esc(s.ad)}</li>`).join('')}</ul></details>` : ''}`;
 }

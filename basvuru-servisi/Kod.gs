@@ -7,7 +7,7 @@
  * üç onaylayanın kararını tabloya işler. Dosyaların paylaşımına dokunmaz.
  *
  * KİM NEYİ GÖRÜR: uygulama herkese açık. `?islem=liste` herkese asistan, kurs/toplantı,
- * tarih, sorumlu hoca ve onay durumunu verir; ekran görüntüsü, not ve gerekçe VERİLMEZ.
+ * tarih, sorumlu hoca, sponsor ve onay durumunu verir; ekran görüntüsü, not ve gerekçe VERİLMEZ.
  * KİM NEYİ YAZAR: başvuruyu yalnız asistanın kendi kodu, onayı yalnız o onaylayanın kendi
  * kodu yazdırır; ekran görüntüsünü yalnız onay kodu açar. Kodlar yalnız Betik
  * Özellikleri'nde durur, bu dosyada ve depoda yoktur.
@@ -27,9 +27,12 @@ const KARARLAR = { onay: 'Onay', red: 'Red', geri: '' };
 const TURLER = { kurs: 'Kurs', toplanti: 'Toplantı', yillik: 'Yıllık izin' };
 const BASLIKLAR = ['No', 'Gönderim zamanı', 'Asistan', 'Tür', 'Kurs / toplantı', 'Sertifika', 'Sorumlu hoca',
   'Başlangıç', 'Bitiş', 'Ayrılış', 'İşe dönüş', 'Mesai günü', 'Olağan dışı gerekçesi', 'Not',
-  'İzin onayı ekran görüntüsü', 'Özer (Onay/Red)', 'Yiğit (Onay/Red)', 'Serkan (Onay/Red)', 'Durum'];
+  'İzin onayı ekran görüntüsü', 'Özer (Onay/Red)', 'Yiğit (Onay/Red)', 'Serkan (Onay/Red)', 'Durum', 'Sponsor'];
 const BELGE_SUTUNU = 15;
 const ILK_ONAY_SUTUNU = 16;
+// Sponsor sonradan eklendi ve SONA konuldu: onay sütunları (P, Q, R) ile Durum formülü (S) yerinde
+// kalsın. Sütunu tabloda başka yere taşıma: betik numarayla yazar.
+const SPONSOR_SUTUNU = 20;
 const EN_BUYUK = 6 * 1024 * 1024;   // gelen isteğin üst sınırı
 
 /* ---------------- Kurulum (editörden bir kez) ---------------- */
@@ -129,6 +132,8 @@ function basvuruKaydet(v) {
     dosya ? dosya.getUrl() : 'onaydan sonra eklenecek', '', '', ''
   ]]);
   s.getRange(satir, 19).setFormula(durumFormulu(s, satir));
+  // Eski uygulama sponsor göndermez: boş kalır, başvuru yine de alınır
+  s.getRange(satir, SPONSOR_SUTUNU).setValue(etkinlik ? metin(v.sponsor, 60) : '');
   return {};
 }
 
@@ -175,7 +180,8 @@ function liste() {
   const s = SpreadsheetApp.openById(TABLO_ID).getSheetByName(SAYFA);
   if (!s || s.getLastRow() < 2) return [];
   // Her hücre tabloda GÖRÜNDÜĞÜ gibi okunur (aşağıda `gun`)
-  return s.getRange(2, 1, s.getLastRow() - 1, 18).getDisplayValues().map(acikKayit).filter(Boolean);
+  const sutun = Math.min(SPONSOR_SUTUNU, s.getMaxColumns());   // boş sütunlar silinmişse liste yine açılsın
+  return s.getRange(2, 1, s.getLastRow() - 1, sutun).getDisplayValues().map(acikKayit).filter(Boolean);
 }
 
 function acikKayit(h) {
@@ -196,6 +202,7 @@ function acikKayit(h) {
     kurs: etkinlik ? String(h[4]).trim() : null,
     sertifika: etkinlik && h[5] ? String(h[5]).trim() === 'Sertifikalı' : null,
     hoca: String(h[6]).trim() || null,
+    sponsor: etkinlik ? String(h[SPONSOR_SUTUNU - 1] || '').trim() || null : null,
     kursBas: etkinlik ? gun(h[7]) : null,
     kursBit: etkinlik ? gun(h[8]) : null,
     ayrilis, donus,
@@ -229,7 +236,7 @@ function belgeYaz(veri, parcalar) {
 function sayfa() {
   const tablo = SpreadsheetApp.openById(TABLO_ID);
   let s = tablo.getSheetByName(SAYFA);
-  if (s) return s;
+  if (s) { sponsorSutunu(s); return s; }
   s = tablo.insertSheet(SAYFA, 0);
   s.getRange(1, 1, 1, BASLIKLAR.length).setValues([BASLIKLAR])
     .setFontWeight('bold').setFontColor('#ffffff').setBackground('#2f3346').setWrap(true);
@@ -244,6 +251,16 @@ function sayfa() {
   s.setColumnWidth(5, 240);
   s.setColumnWidth(7, 170);
   return s;
+}
+
+/** Sponsor sütunu sonradan eklendi: var olan tabloda yoksa ilk yazımdan önce açılır, başlığı yazılır */
+function sponsorSutunu(s) {
+  if (s.getMaxColumns() < SPONSOR_SUTUNU) s.insertColumnsAfter(s.getMaxColumns(), SPONSOR_SUTUNU - s.getMaxColumns());
+  const baslik = s.getRange(1, SPONSOR_SUTUNU);
+  if (String(baslik.getValue()).trim()) return;   // başlık zaten var (elle değiştirilmişse de dokunma)
+  baslik.setValue(BASLIKLAR[SPONSOR_SUTUNU - 1])
+    .setFontWeight('bold').setFontColor('#ffffff').setBackground('#2f3346').setWrap(true);
+  s.setColumnWidth(SPONSOR_SUTUNU, 170);
 }
 
 /** Türkçe yerel ayarda formül ayırıcısı ";" olmalı, yoksa #ERROR! */

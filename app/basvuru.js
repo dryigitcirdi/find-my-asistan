@@ -1,7 +1,8 @@
 // Başvuru formu: kurs · toplantı · yıllık izin.
 // Her başvuru üç onaya gider.
 // Resmi izin ekran görüntüsü: kurs ve izinde zorunlu, toplantıda onaydan sonra eklenir.
-// Sorumlu hoca: kurs ve toplantıda zorunlu, izinde isteğe bağlı.
+// Sorumlu hoca (başvuruda ön ayak olan hoca): kurs ve toplantıda zorunlu, izinde isteğe bağlı.
+// Sponsor: kurs ve toplantıda zorunlu, izinde sorulmaz. Asistan masrafı kendisi karşılıyorsa “Kendim”.
 import * as S from './schedule.js';
 import * as K from './kayit.js';
 import { open, close, closeBtn } from './sheet.js';
@@ -83,6 +84,9 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
   const kural = kurs.izinKurali;
   const blok = kural.blokMesaiGunu;
   const hocalar = [...(kurs.hocalar || [])].sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+  // Daha önce yazılmış sponsorlar öneri olarak çıkar: aynı firma farklı yazılmasın
+  const sponsorlar = [...new Set(kayitlar.map((k) => k.sponsor).filter((s) => s && s !== K.KENDI_IMKANI))]
+    .sort((a, b) => a.localeCompare(b, 'tr'));
 
   const varsayilanR = settings().asistanId ||
     (db.residents.find((r) => (settings().kullanan || '').toLocaleLowerCase('tr')
@@ -146,10 +150,23 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
 
       <div class="alan" role="radiogroup" aria-label="Sorumlu hoca">
         <span>Sorumlu hoca <em data-hoca-secili></em></span>
+        <small data-for="etkinlik">Başvuruda ön ayak olan hoca</small>
         <div class="hoca-liste">
           <label class="hoca" data-hoca-bos><input type="radio" name="hoca" value=""><span>Belirtilmedi</span></label>
           ${hocalar.map((h) => `<label class="hoca"><input type="radio" name="hoca" value="${esc(h.ad)}"><span>${esc(h.ad)}<small>${esc(h.unvan)}</small></span></label>`).join('')}
         </div>
+      </div>
+
+      <div data-for="etkinlik" class="alan" role="radiogroup" aria-label="Sponsor">
+        <span>Sponsor</span>
+        <small>Katılım masrafını kim karşılıyor</small>
+        <div class="secim">
+          <label><input type="radio" name="sponsorTur" value="kendim"><span>Kendim</span></label>
+          <label><input type="radio" name="sponsorTur" value="firma"><span>Firma / kurum</span></label>
+        </div>
+        <label class="field" data-sponsor-ad hidden><span>Firma ya da kurumun adı</span>
+          <input name="sponsorAd" maxlength="60" autocomplete="off" list="sponsor-oneri">
+          <datalist id="sponsor-oneri">${sponsorlar.map((s) => `<option value="${esc(s)}"></option>`).join('')}</datalist></label>
       </div>
 
       <div data-belge-alani>${YUKLEME(true)}</div>
@@ -178,9 +195,11 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
         : secim === 'toplanti' ? el('toplanti').value.trim() : null,
       etkBas: el('etkBas').value, etkBit: el('etkBit').value,
       sertifika: el('sertifika').value, hoca: el('hoca').value,
+      sponsorTur: el('sponsorTur').value, sponsorAd: el('sponsorAd').value.trim(),
       ayrilis: el('ayrilis').value, donus: el('donus').value,
       gerekce: el('gerekce').value.trim(), not: el('not').value.trim()
     };
+    v.sponsor = v.sponsorTur === 'kendim' ? K.KENDI_IMKANI : v.sponsorTur === 'firma' ? v.sponsorAd : '';
     if (haftaModu()) {
       const ilk = el('ilkgun').value;
       const b = ilk ? K.izinBlogu(ilk, blok) : null;
@@ -196,6 +215,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
     goster('[data-for="toplanti"]', secim === 'toplanti');
     goster('[data-for="etkinlik"]', secim !== 'yillik');
     goster('[data-hoca-bos]', secim === 'yillik');
+    goster('[data-sponsor-ad]', secim !== 'yillik' && el('sponsorTur').value === 'firma');
     q('[data-hoca-secili]').textContent = el('hoca').value || (secim === 'yillik' ? 'isteğe bağlı' : '');
     goster('[data-for="yillik"]', secim === 'yillik');
     goster('[data-for="tarih"]', !haftaModu());
@@ -230,6 +250,8 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
     }
     if (olagan() && v.gerekce.length < 10) eksik.push('gerekçe');
     if (secim !== 'yillik' && !v.hoca) eksik.push('sorumlu hoca');
+    if (secim !== 'yillik' && !v.sponsorTur) eksik.push('sponsor');
+    else if (secim !== 'yillik' && !v.sponsor) eksik.push('sponsor adı');
     if (!belgeSonra() && !belge) eksik.push('izin ekran görüntüsü');
     if (servisAcik() && kodDegeri(form).length < 6) eksik.push('kişisel kod');
 
@@ -301,6 +323,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       kursBas: etkinlik ? v.etkBas : null, kursBit: etkinlik ? v.etkBit : null,
       ayrilis: v.ayrilis, donus: v.donus, not: v.not,
       sertifika: etkinlik ? v.sertifika === 'var' : null, hoca: v.hoca || null,
+      sponsor: etkinlik ? v.sponsor : null,
       olaganDisi: olagan(), gerekce: olagan() ? v.gerekce : null,
       belge: belgeSonra() ? null : { ad: belge.ad, onizleme: belge.onizleme },
       onaylar: {}, durum: 'bekliyor', zaman: new Date().toISOString(), deneme: true
@@ -316,7 +339,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       try {
         sonuc = await gonder({
           islem: 'basvuru', kod, id: no, r: kayit.r, tur, ad: kayit.kurs, sertifika: kayit.sertifika,
-          hoca: kayit.hoca, kursBas: kayit.kursBas, kursBit: kayit.kursBit, ayrilis: kayit.ayrilis,
+          hoca: kayit.hoca, sponsor: kayit.sponsor, kursBas: kayit.kursBas, kursBit: kayit.kursBit, ayrilis: kayit.ayrilis,
           donus: kayit.donus, gerekce: kayit.gerekce, not: kayit.not, belge: belgeSonra() ? null : belge.tam
         });
       } catch (hata) {

@@ -125,6 +125,18 @@ koyu bir şerit kalıyordu. Kullanıcı: "ekran alt kısmında ölü boşluk bı
 - Aktif sekme amber, pasif %52 beyaz; ikonlar 21px, 2px çizgi (Feather/Lucide çizgisinde). Rozet
   (`.tab-rozet`) ikonun sağ üstünde.
 
+## Başvuru formu: sorumlu hoca ve sponsor (14.12.2026)
+Kurs/toplantı başvurusunda iki ayrı soru var, karıştırılmasın:
+- **Sorumlu hoca** = başvuruda ön ayak olan hoca (kimin adına gidiliyor / kim yönlendirdi).
+- **Sponsor** = katılım masrafını kim karşılıyor: `Kendim` (asistan kendi cebinden; kayda `Kendi imkânıyla`
+  yazılır, sabit `K.KENDI_IMKANI`) ya da `Firma / kurum` + serbest ad. Her ikisi kurs ve toplantıda zorunlu,
+  yıllık izinde sorulmaz.
+- Tabloda sponsor **20. sütun (T), bilerek en sonda**: Özer/Yiğit/Serkan onay sütunları (P, Q, R) ve Durum
+  formülü (S) betikte sabit numarayla okunup yazılıyor; araya sütun eklemek canlı onay akışını bozar.
+  T sütununu tabloda başka yere taşıma.
+- Sponsor, sorumlu hoca gibi halka açık listede görünür (kimin kendi parasıyla gittiği de). Gizlenecekse
+  `acikKayit`ten çıkarılır, sheet'te kalır.
+
 ## Mimari
 ```
 index.html            tek sayfa: seçim ekranı + yatay kaydırmalı hastane sayfaları

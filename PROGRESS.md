@@ -3,6 +3,24 @@
 > Bu dosya **oturum kesilirse kaldığı yerden devam** edebilmek için var.
 > Yeni bir Claude Code oturumu açıldığında önce `CLAUDE.md` + bu dosya okunur.
 
+## Başvuruda sponsor (14.12.2026, sw v45) — YEREL HAZIR, yayın bekliyor
+Kullanıcı: "sorumlu hoca altına sponsor olarak ayrı bir segment ekleyelim; hoca ön ayak olan hoca olacak,
+sponsorda asistanlar bazen kendi parasıyla gidiyor, 'kendim' seçeneği de olsun."
+- Kurs ve toplantı formunda Sorumlu hoca listesinin altında **Sponsor**: `[Kendim] [Firma / kurum]`;
+  firma seçilince ad yazılır (daha önce yazılanlar öneri olarak çıkar). **Kurs ve toplantıda zorunlu**, izinde sorulmaz.
+  "Kendim" sheet'e ve listeye `Kendi imkânıyla` (`K.KENDI_IMKANI`) olarak gider. Hoca etiketinin altına
+  "Başvuruda ön ayak olan hoca" ipucu kondu.
+- Apps Script: tabloya **20. sütun (T) "Sponsor"** eklendi, **bilerek sona** (onay sütunları P/Q/R ve Durum formülü
+  S yerinde kalsın; canlı onay akışı kaymasın). `sayfa()` var olan tabloda başlığı ve sütunu kendiliğinden açar,
+  `liste()` boş sütunlar silinmiş tabloda da çökmez. Sponsor halka açık listede (`acikKayit`) sorumlu hoca ile aynı
+  kitleye görünür. Eski uygulama sponsor göndermezse başvuru yine alınır (alan boş kalır).
+- Görünüm: kayıt kartlarında "Sorumlu hoca"nın yanında "Sponsor" (`app/pages.js`, `kayitHTML`).
+- Test: servis 68 kontrol (sahte Google), sayfa 10 kontrol; form 393 px'te elle denendi (üç durum + gönderim).
+  Test araçları kalıcı değil (oturum dosyaları): Kod.gs'i `vm` ile sahte SpreadsheetApp/DriveApp üzerinde çalıştırıyor.
+- **Yayın sırası:** önce `cd basvuru-servisi && npx @google/clasp@3.0.6-alpha push --force` + `update-deployment
+  AKfycbwnl0WS9EZFK8MS4BmmNt7FRmLCEqpAtD6S_y_Tjb7xjfk8KJbKidXsAZp8fPEqZqgc0g` (geriye uyumlu), SONRA push.
+  Ters sırada yeni form sponsoru gönderir ama eski servis yazmaz → sponsor sessizce kaybolur.
+
 ## Haftalık senkron (11.12.2026, sw v44)
 Kullanıcı 11.12'de "nöbetler sistemde gözükmüyor, sonradan giriliyor, ayda 1 değil haftada 1 taransın" dedi.
 Kaynak E-Tablo gerçekten sonradan düzenleniyormuş: Aralık nöbetleri (28 nöbet, 15 nöbet ertesi izin)

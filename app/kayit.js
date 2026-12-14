@@ -10,8 +10,12 @@
 // - HER başvuru (izin, kurs, toplantı) üç onay ister: Özer, Yiğit, Serkan. Onaylanmayan
 //   başvuru panele ve sayımlara girmez. Biri reddederse reddedilir.
 // - Resmi izin belgesi: kurs ve izinde başvuruda zorunlu, toplantıda onaydan sonra eklenir.
-// - Kurs ve toplantıda sertifika durumu ve sorumlu hoca zorunlu; izinde hoca isteğe bağlı.
+// - Kurs ve toplantıda sertifika durumu, sorumlu hoca (başvuruda ön ayak olan hoca) ve sponsor
+//   zorunlu; izinde hoca isteğe bağlı, sponsor sorulmaz.
 import * as S from './schedule.js';
+
+/** Masrafı asistan kendisi karşılıyorsa sponsor alanına yazılan değer (formda “Kendim”) */
+export const KENDI_IMKANI = 'Kendi imkânıyla';
 
 const ANAHTAR = 'asistan-panel/kurs-deneme';
 export const AY_KISA = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
