@@ -3,7 +3,7 @@
 > Bu dosya **oturum kesilirse kaldığı yerden devam** edebilmek için var.
 > Yeni bir Claude Code oturumu açıldığında önce `CLAUDE.md` + bu dosya okunur.
 
-## Başvuruyu düzenle (14.12.2026, sw v46) — YEREL HAZIR, yayın bekliyor
+## Başvuruyu düzenle (14.12.2026, sw v46) — CANLI (Apps Script @6 + push, 14.12 akşamı)
 Kullanıcı (sponsor yayınlanınca): "canın başvurusu mevcut, şu an ondaki sorumlu hocasını değiştirebilir olsun;
 başvuruyu düzenle gibi bir seçenek olması lazım." Can Eser'in başvurusu canlıda bir **yıllık izin** (hoca: Yiğit Umur Cırdı,
 1/3 onaylı) olduğu için düzenleme izinde de çalışır.
@@ -25,9 +25,11 @@ başvuruyu düzenle gibi bir seçenek olması lazım." Can Eser'in başvurusu ca
   izinde sponsor, onay silme, geçmiş…) hepsi yakalandı (biri başta kaçtı: boş test, düzeltildi). Tarayıcıda 393/320 px,
   sahte servis: izin ve kurs düzenleme, yanlış/başka kişinin kodu, boş firma adı, değişiklik yok, listede olmayan hoca,
   servissiz önizleme modu, ana formun gerileme denemesi.
-- **Yayın sırası (sponsorda olduğu gibi):** `cd basvuru-servisi && npx @google/clasp@3.0.6-alpha push --force` +
-  `update-deployment AKfycbwnl0WS9EZFK8MS4BmmNt7FRmLCEqpAtD6S_y_Tjb7xjfk8KJbKidXsAZp8fPEqZqgc0g` (geriye uyumlu),
-  SONRA push (22. port açık ağ). Ters sırada Düzenle "Bilinmeyen işlem" der.
+- **Yayınlandı** (kullanıcı "push" dedi, hotspot): uzaktaki betik önceki yayınla karşılaştırıldı (fark yok), `clasp push --force` +
+  `update-deployment` → **@6**; canlı liste değişmeden döndü, dağıtılan kod commit'teki kodla birebir aynı (`clasp pull` + diff),
+  sonra `git push origin kurs-izin:main` + ana klasör ff. Canlı serviste Düzenle'nin kendisi DENENMEDİ (asistan kodu gerekir:
+  kodlar yalnız Script Properties'te); ilk gerçek düzenleme Can'ınki olacak. U başlığı ve T başlığı canlı tabloda ilk YAZIMDA açılır.
+  Sıra kuralı: önce Apps Script, SONRA push (ters sırada Düzenle "Bilinmeyen işlem" der).
 
 ## Başvuruda sponsor (14.12.2026, sw v45) — CANLI (Apps Script @5 + d1859f9, 14.12 ~17:15)
 Kullanıcı "bağlandım push" deyince yayınlandı: önce uzaktaki betik yerelle kıyaslandı (fark yok), `clasp push` +
