@@ -3,6 +3,7 @@
 // Resmi izin ekran görüntüsü: kurs ve izinde zorunlu, toplantıda onaydan sonra eklenir.
 // Sorumlu hoca (başvuruda ön ayak olan hoca): kurs ve toplantıda zorunlu, izinde isteğe bağlı.
 // Sponsor: kurs ve toplantıda zorunlu, izinde sorulmaz. Asistan masrafı kendisi karşılıyorsa “Kendim”.
+// Düzenle: başvuru sahibi kendi başvurusunun sorumlu hocasını (ve sponsorunu) sonradan değiştirir; onaylar korunur.
 import * as S from './schedule.js';
 import * as K from './kayit.js';
 import { open, close, closeBtn } from './sheet.js';
@@ -46,12 +47,54 @@ const YUKLEME = (zorunlu) => `
   </label>`;
 
 /** Servis bağlıysa asistanın kişisel kodu: bir kez yazılır, telefonda kalır */
-const KOD_ALANI = () => (servisAcik() ? `
+const KOD_ALANI = (ipucu = 'Sana verilen 6 haneli kod. Bir kez yazman yeterli.') => (servisAcik() ? `
   <label class="field"><span>Kişisel kodun</span>
     <input name="kod" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(settings().kod || '')}">
-    <small>Sana verilen 6 haneli kod. Bir kez yazman yeterli.</small></label>` : '');
+    <small>${esc(ipucu)}</small></label>` : '');
 
 const kodDegeri = (form) => form.elements.kod.value.trim().toUpperCase();
+
+const trSirala = (a, b) => a.localeCompare(b, 'tr');
+const hocalarSirali = (kurs) => [...(kurs.hocalar || [])].sort((a, b) => trSirala(a.ad, b.ad));
+
+/** Daha önce yazılmış sponsorlar öneri olarak çıkar: aynı firma farklı yazılmasın */
+const sponsorOnerileri = (kayitlar) =>
+  [...new Set(kayitlar.map((k) => k.sponsor).filter((x) => x && x !== K.KENDI_IMKANI))].sort(trSirala);
+
+/** Sponsor seçimi → kayda yazılacak değer; '' = seçilmemiş ya da firma adı boş */
+const sponsorDegeri = (tur, ad) => (tur === 'kendim' ? K.KENDI_IMKANI : tur === 'firma' ? ad : '');
+
+/**
+ * Sorumlu hoca listesi. secili: null = hiçbiri işaretli değil · '' = “Belirtilmedi” · hoca adı.
+ * “Belirtilmedi” yalnız izinde görünür (formu çizen kod `data-hoca-bos` ile açıp kapatır).
+ */
+const HOCA_ALANI = (hocalar, secili = null) => `
+  <div class="alan" role="radiogroup" aria-label="Sorumlu hoca">
+    <span>Sorumlu hoca <em data-hoca-secili></em></span>
+    <small data-for="etkinlik">Başvuruda ön ayak olan hoca</small>
+    <div class="hoca-liste">
+      <label class="hoca" data-hoca-bos><input type="radio" name="hoca" value=""${secili === '' ? ' checked' : ''}><span>Belirtilmedi</span></label>
+      ${hocalar.map((h) => `<label class="hoca"><input type="radio" name="hoca" value="${esc(h.ad)}"${h.ad === secili ? ' checked' : ''}><span>${esc(h.ad)}<small>${esc(h.unvan)}</small></span></label>`).join('')}
+    </div>
+  </div>`;
+
+/** Sponsor: “Kendim” ya da firma/kurum adı. secili = kayıttaki değer ('' = seçilmemiş) */
+const SPONSOR_ALANI = (sponsorlar, secili = '') => {
+  const kendim = secili === K.KENDI_IMKANI;
+  const firma = !!secili && !kendim;
+  return `
+  <div data-for="etkinlik" class="alan" role="radiogroup" aria-label="Sponsor">
+    <span>Sponsor</span>
+    <small>Katılım masrafını kim karşılıyor</small>
+    <div class="secim">
+      <label><input type="radio" name="sponsorTur" value="kendim"${kendim ? ' checked' : ''}><span>Kendim</span></label>
+      <label><input type="radio" name="sponsorTur" value="firma"${firma ? ' checked' : ''}><span>Firma / kurum</span></label>
+    </div>
+    <label class="field" data-sponsor-ad hidden><span>Firma ya da kurumun adı</span>
+      <input name="sponsorAd" maxlength="60" autocomplete="off" list="sponsor-oneri" value="${firma ? esc(secili) : ''}">
+      <datalist id="sponsor-oneri">${sponsorlar.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist></label>
+  </div>`;
+};
 
 /** Dosya alanını bağlar; seçilen belge (ya da null) geri çağrıya verilir */
 function belgeBagla(form, degisti) {
@@ -83,10 +126,8 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
   const no = `d${Date.now()}`;   // yeniden denemede aynı kalır, satır çoğalmaz
   const kural = kurs.izinKurali;
   const blok = kural.blokMesaiGunu;
-  const hocalar = [...(kurs.hocalar || [])].sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
-  // Daha önce yazılmış sponsorlar öneri olarak çıkar: aynı firma farklı yazılmasın
-  const sponsorlar = [...new Set(kayitlar.map((k) => k.sponsor).filter((s) => s && s !== K.KENDI_IMKANI))]
-    .sort((a, b) => a.localeCompare(b, 'tr'));
+  const hocalar = hocalarSirali(kurs);
+  const sponsorlar = sponsorOnerileri(kayitlar);
 
   const varsayilanR = settings().asistanId ||
     (db.residents.find((r) => (settings().kullanan || '').toLocaleLowerCase('tr')
@@ -148,26 +189,9 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       </div>
       <p class="calc" data-calc></p>
 
-      <div class="alan" role="radiogroup" aria-label="Sorumlu hoca">
-        <span>Sorumlu hoca <em data-hoca-secili></em></span>
-        <small data-for="etkinlik">Başvuruda ön ayak olan hoca</small>
-        <div class="hoca-liste">
-          <label class="hoca" data-hoca-bos><input type="radio" name="hoca" value=""><span>Belirtilmedi</span></label>
-          ${hocalar.map((h) => `<label class="hoca"><input type="radio" name="hoca" value="${esc(h.ad)}"><span>${esc(h.ad)}<small>${esc(h.unvan)}</small></span></label>`).join('')}
-        </div>
-      </div>
+      ${HOCA_ALANI(hocalar)}
 
-      <div data-for="etkinlik" class="alan" role="radiogroup" aria-label="Sponsor">
-        <span>Sponsor</span>
-        <small>Katılım masrafını kim karşılıyor</small>
-        <div class="secim">
-          <label><input type="radio" name="sponsorTur" value="kendim"><span>Kendim</span></label>
-          <label><input type="radio" name="sponsorTur" value="firma"><span>Firma / kurum</span></label>
-        </div>
-        <label class="field" data-sponsor-ad hidden><span>Firma ya da kurumun adı</span>
-          <input name="sponsorAd" maxlength="60" autocomplete="off" list="sponsor-oneri">
-          <datalist id="sponsor-oneri">${sponsorlar.map((s) => `<option value="${esc(s)}"></option>`).join('')}</datalist></label>
-      </div>
+      ${SPONSOR_ALANI(sponsorlar)}
 
       <div data-belge-alani>${YUKLEME(true)}</div>
       <p class="belge-sonra" data-belge-sonra hidden>Toplantıda resmi izin belgesi, üç onay verildikten sonra eklenecek.</p>
@@ -199,7 +223,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       ayrilis: el('ayrilis').value, donus: el('donus').value,
       gerekce: el('gerekce').value.trim(), not: el('not').value.trim()
     };
-    v.sponsor = v.sponsorTur === 'kendim' ? K.KENDI_IMKANI : v.sponsorTur === 'firma' ? v.sponsorAd : '';
+    v.sponsor = sponsorDegeri(v.sponsorTur, v.sponsorAd);
     if (haftaModu()) {
       const ilk = el('ilkgun').value;
       const b = ilk ? K.izinBlogu(ilk, blok) : null;
@@ -418,4 +442,102 @@ export function openBelgeEkle(kayit, onSaved) {
     close();
     onSaved();
   });
+}
+
+/**
+ * Başvuru sahibi kendi başvurusunun sorumlu hocasını (kurs/toplantıda sponsorunu da) değiştirir.
+ * Onaylar, tarihler ve belge korunur; kodu servis denetler. Tabloda eski → yeni geçmişe yazılır.
+ */
+export function openDuzenle({ db, kurs, kayit, kayitlar, onSaved }) {
+  const asistan = db.residents.find((r) => r.id === kayit.r);
+  if (!asistan) return;
+  const etkinlik = kayit.tur !== 'yillik';
+  const yolla = servisAcik() && K.ortakMi();
+  let gonderiliyor = false;
+  const ilkHoca = kayit.hoca || '';
+  const ilkSponsor = etkinlik ? (kayit.sponsor || '') : '';
+  const hocalar = hocalarSirali(kurs);
+  // Tabloya elle yazılmış, listede olmayan bir ad da seçili görünsün; kaydedince kaybolmasın
+  if (ilkHoca && !hocalar.some((h) => h.ad === ilkHoca)) hocalar.unshift({ ad: ilkHoca, unvan: 'kayıttaki ad' });
+  const tarih = etkinlik ? K.aralik(kayit.kursBas, kayit.kursBit) : K.aralik(kayit.ayrilis, K.sonIzinGunu(kayit));
+
+  const sheet = open(`
+    <div class="sheet-head">
+      <div><h2>Başvuruyu düzenle</h2>
+        <p class="p-sub"><span>${esc(asistan.name)} · ${esc(etkinlik ? kayit.kurs : 'Yıllık izin')} · ${esc(tarih)}</span></p></div>
+      ${closeBtn}
+    </div>
+    <form id="basvuru" novalidate>
+      <p class="calc">Burada yalnız sorumlu hoca${etkinlik ? ' ve sponsor' : ''} değişir. Onaylar, tarihler ve belge olduğu gibi kalır.</p>
+      ${HOCA_ALANI(hocalar, ilkHoca || (etkinlik ? null : ''))}
+      ${etkinlik ? SPONSOR_ALANI(sponsorOnerileri(kayitlar), ilkSponsor) : ''}
+      ${yolla ? KOD_ALANI(`Bu başvuru ${asistan.name} adına: yalnız onun kodu geçer.`) : ''}
+      <div class="warns" data-uyarilar></div>
+      <button type="submit" class="btn-primary" disabled>Kaydet</button>
+      <p class="eksik-not" data-eksik></p>
+    </form>`);
+
+  const form = sheet.querySelector('#basvuru');
+  const el = (ad) => form.elements[ad];
+  const q = (s) => form.querySelector(s);
+
+  function degerlendir() {
+    const goster = (secici, evet) => form.querySelectorAll(secici).forEach((x) => { x.hidden = !evet; });
+    goster('[data-for="etkinlik"]', etkinlik);
+    goster('[data-hoca-bos]', !etkinlik);
+    if (etkinlik) goster('[data-sponsor-ad]', el('sponsorTur').value === 'firma');
+    const hoca = el('hoca').value;
+    q('[data-hoca-secili]').textContent = hoca || (etkinlik ? '' : 'isteğe bağlı');
+    const sponsor = etkinlik ? sponsorDegeri(el('sponsorTur').value, el('sponsorAd').value.trim()) : '';
+
+    const eksik = [];
+    if (etkinlik && !hoca) eksik.push('sorumlu hoca');
+    if (etkinlik && !el('sponsorTur').value) eksik.push('sponsor');
+    else if (etkinlik && !sponsor) eksik.push('sponsor adı');
+    if (yolla && kodDegeri(form).length < 6) eksik.push('kişisel kod');
+    const degisti = hoca !== ilkHoca || (etkinlik && sponsor !== ilkSponsor);
+
+    q('button[type="submit"]').disabled = gonderiliyor || !degisti || eksik.length > 0;
+    q('[data-eksik]').textContent = eksik.length ? `Eksik: ${eksik.join(', ')}` : degisti ? '' : 'Henüz bir şeyi değiştirmedin.';
+    return { hoca, sponsor, tamam: degisti && !eksik.length };
+  }
+
+  form.addEventListener('input', degerlendir);
+  form.addEventListener('change', degerlendir);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = degerlendir();
+    if (gonderiliyor || !d.tamam) return;
+    if (yolla) {
+      const dugme = q('button[type="submit"]');
+      const kod = kodDegeri(form);
+      gonderiliyor = true;
+      q('[data-uyarilar]').innerHTML = '';
+      dugme.disabled = true;
+      dugme.textContent = 'Kaydediliyor…';
+      let sonuc;
+      try {
+        sonuc = await gonder({ islem: 'duzenle', kod, id: kayit.id, r: kayit.r, hoca: d.hoca, sponsor: etkinlik ? d.sponsor : null });
+      } catch (hata) {
+        gonderiliyor = false;
+        dugme.textContent = 'Kaydet';
+        degerlendir();
+        q('[data-uyarilar]').innerHTML = `<p class="warn warn--hata">${esc(hata.message)}</p>`;
+        return;
+      }
+      update({ kod });
+      if (sonuc.kayitlar) K.ortakAyarla(sonuc.kayitlar);
+    } else {
+      K.denemeGuncelle(kayit.id, { hoca: d.hoca || null, ...(etkinlik ? { sponsor: d.sponsor } : {}) });
+    }
+    close();
+    onSaved();
+  });
+
+  // Uzun listede kayıttaki hoca görünümde olsun
+  const liste = q('.hoca-liste');
+  const secili = liste && liste.querySelector('input:checked');
+  if (secili) liste.scrollTop = Math.max(0, secili.closest('.hoca').getBoundingClientRect().top - liste.getBoundingClientRect().top + liste.scrollTop - 56);
+  degerlendir();
 }

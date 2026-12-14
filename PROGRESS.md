@@ -3,8 +3,36 @@
 > Bu dosya **oturum kesilirse kaldığı yerden devam** edebilmek için var.
 > Yeni bir Claude Code oturumu açıldığında önce `CLAUDE.md` + bu dosya okunur.
 
-## Başvuruda sponsor (14.12.2026, sw v45) — YEREL HAZIR, yayın bekliyor
-Kullanıcı: "sorumlu hoca altına sponsor olarak ayrı bir segment ekleyelim; hoca ön ayak olan hoca olacak,
+## Başvuruyu düzenle (14.12.2026, sw v46) — YEREL HAZIR, yayın bekliyor
+Kullanıcı (sponsor yayınlanınca): "canın başvurusu mevcut, şu an ondaki sorumlu hocasını değiştirebilir olsun;
+başvuruyu düzenle gibi bir seçenek olması lazım." Can Eser'in başvurusu canlıda bir **yıllık izin** (hoca: Yiğit Umur Cırdı,
+1/3 onaylı) olduğu için düzenleme izinde de çalışır.
+- Her başvuru kartının alt şeridinde sağda **Düzenle** düğmesi (herkese görünür, kodu yalnız sahibi bilir: onay ve
+  belge düğmeleri gibi). Eski Excel kaydı ve tabloya elle yazılmış satırda (numarası `d` + 10–16 rakam değil) çıkmaz.
+- Pencere (`openDuzenle`, `app/basvuru.js`): **yalnız sorumlu hoca (izinde "Belirtilmedi" de) ve kurs/toplantıda sponsor**
+  değişir; kayıttaki değerler işaretli gelir, listede olmayan hoca adı "kayıttaki ad" olarak başa eklenir (kaybolmasın).
+  Değişiklik yoksa Kaydet kapalı. Kişisel kod başvurunun SAHİBİNİN kodu (pencere "X adına" diye söyler).
+  Hoca/sponsor alanları ana formla ortak parçalardan (`HOCA_ALANI`, `SPONSOR_ALANI`) çiziliyor.
+- **Onaylar, tarihler, kurs adı, belge DOKUNULMAZ** (kasıtlı: hoca/sponsor onay ölçütü değil; Can'ın 1/3'ü kaybolmasın).
+  Kurs adı / tarih düzeltmesi uygulamadan YOK — istenirse ayrı iş: değişince onayları sıfırlamak gerekir.
+- Apps Script `islem: 'duzenle'` (`basvuruDuzenle`): asistan kodu + satırın o asistana ait olması; kursta hoca ve sponsor
+  boş olamaz; izinde sponsor gönderilse bile yazılmaz; metinler `metin()` ile (formül koruması, 60 karakter).
+  Her değişiklik tabloya **21. sütun (U) "Düzenleme geçmişi"**ne `gg.aa.yyyy ss:dd · Sorumlu hoca: A → B · Sponsor: C → D`
+  olarak, en yenisi üstte (en çok 10 satır) yazılır; onaylayanlar sonradan değişikliği oradan görür. Değişiklik yoksa tabloya
+  dokunulmaz. U de T gibi **bilerek en sonda**, halka açık listede YOK (`liste()` 20 sütun okur). `ekSutunlar()` var olan
+  tabloda T ve U başlıklarını ilk yazımda kendiliğinden açar (elle değiştirilmiş başlığa dokunmaz).
+- Test (oturum dosyaları, kalıcı değil): servis 68 + düzenleme 50 kontrol, sayfa 12 + 14; 10 bilinçli hatanın (sahiplik, formül,
+  izinde sponsor, onay silme, geçmiş…) hepsi yakalandı (biri başta kaçtı: boş test, düzeltildi). Tarayıcıda 393/320 px,
+  sahte servis: izin ve kurs düzenleme, yanlış/başka kişinin kodu, boş firma adı, değişiklik yok, listede olmayan hoca,
+  servissiz önizleme modu, ana formun gerileme denemesi.
+- **Yayın sırası (sponsorda olduğu gibi):** `cd basvuru-servisi && npx @google/clasp@3.0.6-alpha push --force` +
+  `update-deployment AKfycbwnl0WS9EZFK8MS4BmmNt7FRmLCEqpAtD6S_y_Tjb7xjfk8KJbKidXsAZp8fPEqZqgc0g` (geriye uyumlu),
+  SONRA push (22. port açık ağ). Ters sırada Düzenle "Bilinmeyen işlem" der.
+
+## Başvuruda sponsor (14.12.2026, sw v45) — CANLI (Apps Script @5 + d1859f9, 14.12 ~17:15)
+Kullanıcı "bağlandım push" deyince yayınlandı: önce uzaktaki betik yerelle kıyaslandı (fark yok), `clasp push` +
+`update-deployment` (@5), canlı liste sponsor alanını döndürdü, sonra `git push origin kurs-izin:main` + ana klasör ff.
+Not: T başlığı canlı tabloda İLK YAZIMDA açılır (`liste()` `sayfa()`yı çağırmaz). Kullanıcı: "sorumlu hoca altına sponsor olarak ayrı bir segment ekleyelim; hoca ön ayak olan hoca olacak,
 sponsorda asistanlar bazen kendi parasıyla gidiyor, 'kendim' seçeneği de olsun."
 - Kurs ve toplantı formunda Sorumlu hoca listesinin altında **Sponsor**: `[Kendim] [Firma / kurum]`;
   firma seçilince ad yazılır (daha önce yazılanlar öneri olarak çıkar). **Kurs ve toplantıda zorunlu**, izinde sorulmaz.
@@ -17,9 +45,8 @@ sponsorda asistanlar bazen kendi parasıyla gidiyor, 'kendim' seçeneği de olsu
 - Görünüm: kayıt kartlarında "Sorumlu hoca"nın yanında "Sponsor" (`app/pages.js`, `kayitHTML`).
 - Test: servis 68 kontrol (sahte Google), sayfa 10 kontrol; form 393 px'te elle denendi (üç durum + gönderim).
   Test araçları kalıcı değil (oturum dosyaları): Kod.gs'i `vm` ile sahte SpreadsheetApp/DriveApp üzerinde çalıştırıyor.
-- **Yayın sırası:** önce `cd basvuru-servisi && npx @google/clasp@3.0.6-alpha push --force` + `update-deployment
-  AKfycbwnl0WS9EZFK8MS4BmmNt7FRmLCEqpAtD6S_y_Tjb7xjfk8KJbKidXsAZp8fPEqZqgc0g` (geriye uyumlu), SONRA push.
-  Ters sırada yeni form sponsoru gönderir ama eski servis yazmaz → sponsor sessizce kaybolur.
+- Yayın sırası kuralı (geçerli): önce Apps Script (geriye uyumlu), SONRA push. Ters sırada yeni form sponsoru
+  gönderir ama eski servis yazmaz → sponsor sessizce kaybolur.
 
 ## Haftalık senkron (11.12.2026, sw v44)
 Kullanıcı 11.12'de "nöbetler sistemde gözükmüyor, sonradan giriliyor, ayda 1 değil haftada 1 taransın" dedi.

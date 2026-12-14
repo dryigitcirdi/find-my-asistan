@@ -137,6 +137,17 @@ Kurs/toplantı başvurusunda iki ayrı soru var, karıştırılmasın:
 - Sponsor, sorumlu hoca gibi halka açık listede görünür (kimin kendi parasıyla gittiği de). Gizlenecekse
   `acikKayit`ten çıkarılır, sheet'te kalır.
 
+### Başvuruyu düzenle (14.12.2026)
+Kartlardaki **Düzenle** düğmesi başvuru sahibine yalnız **sorumlu hoca** (izinde "Belirtilmedi" de) ve kurs/toplantıda
+**sponsoru** değiştirtir (`openDuzenle`, Apps Script `islem: 'duzenle'`). Kod başvurunun sahibinin kodu.
+- **Onaylar, tarihler, kurs adı, belge değişmez** ve onaylar SIFIRLANMAZ: hoca/sponsor onay ölçütü değil. Bunlardan
+  biri düzenlenebilir hâle getirilecekse değişiklikte onaylar sıfırlanmalı (aksi hâlde onaylanmış başvurunun tarihi sessizce
+  değişir) ve onaylayanlara haber gitmeli; şu an böyle bir bildirim yok.
+- Değişiklikler tabloda **21. sütun (U) "Düzenleme geçmişi"**nde eski → yeni, en yenisi üstte durur (T gibi sütun en sonda,
+  taşınmaz; halka açık listede yok). Onaylayanlar sonradan değişikliği oradan görür.
+- Düğme herkese görünür (onay/belge düğmeleri gibi), kodu bilmeyen bir şey yapamaz. Numarası `d` + 10–16 rakam olmayan
+  kayıtta (eski Excel, tabloya elle yazılmış satır) çıkmaz: servis de bunları reddeder.
+
 ## Mimari
 ```
 index.html            tek sayfa: seçim ekranı + yatay kaydırmalı hastane sayfaları

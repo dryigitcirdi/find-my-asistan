@@ -9,8 +9,10 @@
  * KİM NEYİ GÖRÜR: uygulama herkese açık. `?islem=liste` herkese asistan, kurs/toplantı,
  * tarih, sorumlu hoca, sponsor ve onay durumunu verir; ekran görüntüsü, not ve gerekçe VERİLMEZ.
  * KİM NEYİ YAZAR: başvuruyu yalnız asistanın kendi kodu, onayı yalnız o onaylayanın kendi
- * kodu yazdırır; ekran görüntüsünü yalnız onay kodu açar. Kodlar yalnız Betik
- * Özellikleri'nde durur, bu dosyada ve depoda yoktur.
+ * kodu yazdırır; ekran görüntüsünü yalnız onay kodu açar. Başvuru sahibi, kendi kodu ile
+ * başvurusunun sorumlu hocasını ve sponsorunu sonradan değiştirebilir (`duzenle`): onaylar,
+ * tarihler ve belge korunur, eski → yeni "Düzenleme geçmişi" sütununa yazılır. Kodlar yalnız
+ * Betik Özellikleri'nde durur, bu dosyada ve depoda yoktur.
  *
  * İLK KURULUM: editörde `kurulum` işlevini bir kez çalıştır, sonra web uygulaması olarak dağıt.
  */
@@ -27,12 +29,14 @@ const KARARLAR = { onay: 'Onay', red: 'Red', geri: '' };
 const TURLER = { kurs: 'Kurs', toplanti: 'Toplantı', yillik: 'Yıllık izin' };
 const BASLIKLAR = ['No', 'Gönderim zamanı', 'Asistan', 'Tür', 'Kurs / toplantı', 'Sertifika', 'Sorumlu hoca',
   'Başlangıç', 'Bitiş', 'Ayrılış', 'İşe dönüş', 'Mesai günü', 'Olağan dışı gerekçesi', 'Not',
-  'İzin onayı ekran görüntüsü', 'Özer (Onay/Red)', 'Yiğit (Onay/Red)', 'Serkan (Onay/Red)', 'Durum', 'Sponsor'];
+  'İzin onayı ekran görüntüsü', 'Özer (Onay/Red)', 'Yiğit (Onay/Red)', 'Serkan (Onay/Red)', 'Durum', 'Sponsor',
+  'Düzenleme geçmişi'];
 const BELGE_SUTUNU = 15;
 const ILK_ONAY_SUTUNU = 16;
-// Sponsor sonradan eklendi ve SONA konuldu: onay sütunları (P, Q, R) ile Durum formülü (S) yerinde
-// kalsın. Sütunu tabloda başka yere taşıma: betik numarayla yazar.
+// Sponsor ve Düzenleme geçmişi sonradan eklendi ve SONA konuldu: onay sütunları (P, Q, R) ile Durum
+// formülü (S) yerinde kalsın. Bu sütunları tabloda başka yere taşıma: betik numarayla yazar.
 const SPONSOR_SUTUNU = 20;
+const DUZENLEME_SUTUNU = 21;
 const EN_BUYUK = 6 * 1024 * 1024;   // gelen isteğin üst sınırı
 
 /* ---------------- Kurulum (editörden bir kez) ---------------- */
@@ -94,6 +98,7 @@ function doPost(e) {
       let sonuc;
       if (v.islem === 'basvuru') sonuc = basvuruKaydet(v);
       else if (v.islem === 'belge') sonuc = belgeEkle(v);
+      else if (v.islem === 'duzenle') sonuc = basvuruDuzenle(v);
       else if (v.islem === 'onay') sonuc = onayVer(v);
       else throw hata('Bilinmeyen işlem.');
       return cikti(Object.assign({ ok: true }, sonuc, { kayitlar: liste() }));
@@ -147,6 +152,40 @@ function belgeEkle(v) {
   if (h[2] !== ASISTANLAR[v.r]) throw hata('Bu başvuru başka bir asistana ait.');
   const dosya = belgeYaz(v.belge, [gun(h[9]), h[2], h[3], h[4], no]);
   s.getRange(satir, BELGE_SUTUNU).setValue(dosya.getUrl());
+  return {};
+}
+
+/**
+ * Başvuru sahibi, kendi başvurusunun sorumlu hocasını ve (kurs/toplantıda) sponsorunu değiştirir.
+ * Onaylar, tarihler ve belge dokunulmaz. Her değişiklik "Düzenleme geçmişi" sütununa eski → yeni
+ * olarak, en yenisi üstte yazılır: onay verenler başvurunun sonradan değiştiğini oradan görür.
+ */
+function basvuruDuzenle(v) {
+  const s = sayfa();
+  const satir = satirBul(s, basvuruNo(v.id));
+  if (!satir) throw hata('Başvuru tabloda bulunamadı.');
+  const h = s.getRange(satir, 1, 1, DUZENLEME_SUTUNU).getDisplayValues()[0];
+  if (h[2] !== ASISTANLAR[v.r]) throw hata('Bu başvuru başka bir asistana ait.');
+  const tur = Object.keys(TURLER).find((k) => TURLER[k] === String(h[3]).trim());
+  if (!tur) throw hata('Başvuru türü okunamadı.');
+  const etkinlik = tur !== 'yillik';
+  const hoca = temiz(v.hoca, 60);
+  const sponsor = etkinlik ? temiz(v.sponsor, 60) : '';
+  if (etkinlik && !hoca) throw hata('Sorumlu hoca seçilmeli.');
+  if (etkinlik && !sponsor) throw hata('Sponsor belirtilmeli.');
+
+  const eskiHoca = String(h[6]).trim();
+  const eskiSponsor = String(h[SPONSOR_SUTUNU - 1]).trim();
+  const degisim = [];
+  if (hoca !== eskiHoca) degisim.push('Sorumlu hoca: ' + (eskiHoca || '—') + ' → ' + (hoca || '—'));
+  if (etkinlik && sponsor !== eskiSponsor) degisim.push('Sponsor: ' + (eskiSponsor || '—') + ' → ' + sponsor);
+  if (!degisim.length) return {};   // aynı değerler: tabloya dokunma
+
+  s.getRange(satir, 7).setValue(metin(hoca, 60));
+  if (etkinlik) s.getRange(satir, SPONSOR_SUTUNU).setValue(metin(sponsor, 60));
+  const gecmis = [simdi() + ' · ' + degisim.join(' · ')]
+    .concat(String(h[DUZENLEME_SUTUNU - 1]).split('\n').filter(Boolean)).slice(0, 10);
+  s.getRange(satir, DUZENLEME_SUTUNU).setValue(gecmis.join('\n').slice(0, 2000));
   return {};
 }
 
@@ -236,7 +275,7 @@ function belgeYaz(veri, parcalar) {
 function sayfa() {
   const tablo = SpreadsheetApp.openById(TABLO_ID);
   let s = tablo.getSheetByName(SAYFA);
-  if (s) { sponsorSutunu(s); return s; }
+  if (s) { ekSutunlar(s); return s; }
   s = tablo.insertSheet(SAYFA, 0);
   s.getRange(1, 1, 1, BASLIKLAR.length).setValues([BASLIKLAR])
     .setFontWeight('bold').setFontColor('#ffffff').setBackground('#2f3346').setWrap(true);
@@ -250,17 +289,21 @@ function sayfa() {
   s.setColumnWidth(3, 170);
   s.setColumnWidth(5, 240);
   s.setColumnWidth(7, 170);
+  s.setColumnWidth(SPONSOR_SUTUNU, 170);
+  s.setColumnWidth(DUZENLEME_SUTUNU, 360);
   return s;
 }
 
-/** Sponsor sütunu sonradan eklendi: var olan tabloda yoksa ilk yazımdan önce açılır, başlığı yazılır */
-function sponsorSutunu(s) {
-  if (s.getMaxColumns() < SPONSOR_SUTUNU) s.insertColumnsAfter(s.getMaxColumns(), SPONSOR_SUTUNU - s.getMaxColumns());
-  const baslik = s.getRange(1, SPONSOR_SUTUNU);
-  if (String(baslik.getValue()).trim()) return;   // başlık zaten var (elle değiştirilmişse de dokunma)
-  baslik.setValue(BASLIKLAR[SPONSOR_SUTUNU - 1])
-    .setFontWeight('bold').setFontColor('#ffffff').setBackground('#2f3346').setWrap(true);
-  s.setColumnWidth(SPONSOR_SUTUNU, 170);
+/** Sponsor ve Düzenleme geçmişi sonradan eklendi: var olan tabloda yoksa ilk yazımdan önce açılır, başlıkları yazılır */
+function ekSutunlar(s) {
+  if (s.getMaxColumns() < DUZENLEME_SUTUNU) s.insertColumnsAfter(s.getMaxColumns(), DUZENLEME_SUTUNU - s.getMaxColumns());
+  const baslik = s.getRange(1, SPONSOR_SUTUNU, 1, 2).getValues()[0];
+  [SPONSOR_SUTUNU, DUZENLEME_SUTUNU].forEach((no, i) => {
+    if (String(baslik[i]).trim()) return;   // başlık zaten var (elle değiştirilmişse de dokunma)
+    s.getRange(1, no).setValue(BASLIKLAR[no - 1])
+      .setFontWeight('bold').setFontColor('#ffffff').setBackground('#2f3346').setWrap(true);
+    s.setColumnWidth(no, no === DUZENLEME_SUTUNU ? 360 : 170);
+  });
 }
 
 /** Türkçe yerel ayarda formül ayırıcısı ";" olmalı, yoksa #ERROR! */
@@ -290,9 +333,14 @@ function satirBul(s, no) {
   return i < 0 ? 0 : i + 2;
 }
 
+/** Denetim karakterleri atılmış, kırpılmış metin (hücreyle karşılaştırmak için) */
+function temiz(x, uzunluk) {
+  return String(x == null ? '' : x).replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, uzunluk);
+}
+
 /** Hücreye yazılacak metin; = + - @ ile başlarsa formül sayılmasın */
 function metin(x, uzunluk) {
-  const t = String(x == null ? '' : x).replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, uzunluk);
+  const t = temiz(x, uzunluk);
   return /^[=+\-@]/.test(t) ? "'" + t : t;
 }
 

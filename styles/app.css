@@ -1120,6 +1120,17 @@ body {
   border: 1px solid hsl(44 90% 62% / .34); border-radius: 9px; padding: 6px 10px;
 }
 .gerekce { margin: 11px 0 0; font-size: 12.5px; color: var(--text-2); }
+/* Başvuruyu düzenle: kartın altında, sağda; onay/belge düğmelerinden sönük, kimse yanlışlıkla basmasın */
+.duzenle {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  color: var(--text-2); background: rgba(255,255,255,.06);
+  border: 1px solid var(--hairline-strong); border-radius: 10px; padding: 8px 12px;
+  transition: transform .3s var(--spring), color .3s var(--ease);
+}
+.duzenle:hover { color: var(--text); }
+.duzenle:active { transform: scale(.95); }
+.duzenle:focus-visible { outline: 2px solid hsl(36 96% 70%); outline-offset: 2px; }
 
 /* İzin tablosu: yaz · kış · kalan */
 .lhead, .lrow summary { grid-template-columns: 9px 1fr 34px 34px 52px 44px; }

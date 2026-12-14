@@ -5,7 +5,7 @@ import * as S from './schedule.js';
 import * as UI from './ui.js';
 import * as Sheet from './sheet.js';
 import { renderKurslar, renderIzinler, renderToplanti } from './pages.js';
-import { openBasvuru, openBelgeEkle } from './basvuru.js';
+import { openBasvuru, openBelgeEkle, openDuzenle } from './basvuru.js';
 import { openOnay } from './onay.js';
 import * as Kayit from './kayit.js';
 import { KULLANIM_KAYDI } from './config.js';
@@ -352,6 +352,12 @@ async function kendiniOnar(err) {
         if (be) {
           const kayit = kayitlar().find((k) => k.id === be.dataset.belgeEkle);
           if (kayit) openBelgeEkle(kayit, tazele);
+          return;
+        }
+        const du = e.target.closest('[data-duzenle]');
+        if (du) {
+          const kayit = kayitlar().find((k) => k.id === du.dataset.duzenle);
+          if (kayit) openDuzenle({ db: db(), kurs: kursVerisi(), kayit, kayitlar: kayitlar(), onSaved: tazele });
           return;
         }
         if (e.target.closest('[data-deneme-sil]')) {

@@ -12,6 +12,8 @@
 // - Resmi izin belgesi: kurs ve izinde başvuruda zorunlu, toplantıda onaydan sonra eklenir.
 // - Kurs ve toplantıda sertifika durumu, sorumlu hoca (başvuruda ön ayak olan hoca) ve sponsor
 //   zorunlu; izinde hoca isteğe bağlı, sponsor sorulmaz.
+// - Başvuru sahibi, kendi başvurusunun sorumlu hocasını (kurs/toplantıda sponsorunu da) sonradan
+//   değiştirebilir; onaylar, tarihler ve belge korunur. Başka alan uygulamadan düzenlenmez.
 import * as S from './schedule.js';
 
 /** Masrafı asistan kendisi karşılıyorsa sponsor alanına yazılan değer (formda “Kendim”) */
@@ -63,6 +65,9 @@ function tamamla(k) {
 
 /** Eski tablodan gelen kayıtlar hariç her başvuru onay ister */
 export const onayGerekir = (k) => !k.gecmis;
+
+/** Uygulamayla açılmış başvuru düzenlenebilir; eski Excel kaydı ve tabloya elle yazılmış satır (numarası farklı) değil */
+export const duzenlenebilir = (k) => /^d\d{10,16}$/.test(String(k.id));
 
 /** 'bekliyor' · 'onayli' · 'red' · (onay gerektirmeyenlerde kendi durumu) */
 export function onayDurumu(k, onaylayanlar) {

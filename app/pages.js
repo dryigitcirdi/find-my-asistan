@@ -74,6 +74,12 @@ function durumHTML(k, onaylayanlar) {
   return `<span class="chip" data-d="${d}">${metin}</span>${belge}`;
 }
 
+const KALEM = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+
+/** Herkese görünür; kodu yalnız başvurunun sahibi bilir (onay ve belge düğmeleri gibi) */
+const duzenleDugmesi = (k) => (K.duzenlenebilir(k)
+  ? `<button type="button" class="duzenle" data-duzenle="${esc(k.id)}" aria-label="Başvuruyu düzenle">${KALEM}Düzenle</button>` : '');
+
 /** Tek bir başvuru/kayıt satırı */
 function kayitHTML(db, kurs, k, bugun) {
   const onaylayanlar = kurs.onaylayanlar;
@@ -105,6 +111,7 @@ function kayitHTML(db, kurs, k, bugun) {
       <div class="rec-foot">
         ${durumHTML(k, onaylayanlar)}
         ${k.deneme ? '<span class="chip" data-s="haftaSonu">Deneme</span>' : ''}
+        ${duzenleDugmesi(k)}
       </div>
     </article>`;
 }
@@ -290,7 +297,7 @@ export function renderIzinler(root, { db, kurs, kayitlar, bugun, listeHatasi }) 
       ${k.hoca ? `<p class="gerekce">Sorumlu hoca: ${esc(K.hocaUnvanli(kurs, k.hoca))}</p>` : ''}
       ${k.olaganDisi ? `<p class="gerekce">Olağan dışı${k.gerekce ? `: ${esc(k.gerekce)}` : ' durum'}</p>` : ''}
       ${K.onayGerekir(k) ? onaySatiri(k, onaylayanlar) : ''}
-      <div class="rec-foot">${durumHTML(k, onaylayanlar)}${k.deneme ? '<span class="chip" data-s="haftaSonu">Deneme</span>' : ''}</div>
+      <div class="rec-foot">${durumHTML(k, onaylayanlar)}${k.deneme ? '<span class="chip" data-s="haftaSonu">Deneme</span>' : ''}${duzenleDugmesi(k)}</div>
     </article>`;
   };
 
