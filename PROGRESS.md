@@ -3,6 +3,20 @@
 > Bu dosya **oturum kesilirse kaldığı yerden devam** edebilmek için var.
 > Yeni bir Claude Code oturumu açıldığında önce `CLAUDE.md` + bu dosya okunur.
 
+## Haftalık senkron: çevrimdışı mod (15.12.2026) — görev talimatı güncellendi
+14.12 sabahı ilk pazartesi çalışması, Wi-Fi'da 22. port kapalı olduğu için `git fetch`te düşüp hiçbir şey yapmadan durmuştu.
+Kullanıcı hotspot'ta "Run now" dedi, akşam çalıştı (v47: Can Eser Aralık Atakent nöbeti 24→23.12); 15.12'de kaynak yeniden
+okundu, değişiklik yok. Kullanıcı onayıyla `find-my-asistan-sync` talimatı değişti:
+- `git fetch` **ağ hatasıyla** düşerse (zaman aşımı, bağlantı reddi, ad çözülemedi…) görev durmaz: E-Tabloları okur, içe aktarır,
+  veri değiştiyse `main`de yerelde commit eder (sürüm artışı dahil), **push denemez**; rapor "ÇEVRİMDIŞI" diye başlar.
+  Başka fetch hatasında (kimlik doğrulama vb.) eskisi gibi durur; ağ kısıtını aşmaya çalışmaz (tünel/HTTPS yok).
+- Bekleyen commit, bağlı bir ağda görev yeniden çalışınca ("Run now") ya da elle `git push origin main` ile gider.
+- **Bekleyen sync commit'i varken özellik push'lama:** önce ana klasörden onu push et, sonra worktree'yi `origin/main`e rebase et;
+  yoksa `main` ile `origin/main` ayrışır (ana klasörde `git merge --ff-only` reddedilir) ve `sw.js` VERSION aynı numarayı iki kez üretir.
+- `fetch` artık `GIT_SSH_COMMAND='ssh -o ConnectTimeout=15'` ile çalışır (kapalı ağda dakikalarca beklemesin); normal ağda fark yok.
+- Uygulamanın bildirdiği: çalışma sırasında verilen araç onayları göreve kaydedilir ve sonraki çalışmalara uygulanır
+  (14.12'de görev bir izin için durmuştu, kullanıcı onayladı).
+
 ## Başvuruyu düzenle (14.12.2026, sw v46) — CANLI (Apps Script @6 + push, 14.12 akşamı)
 Kullanıcı (sponsor yayınlanınca): "canın başvurusu mevcut, şu an ondaki sorumlu hocasını değiştirebilir olsun;
 başvuruyu düzenle gibi bir seçenek olması lazım." Can Eser'in başvurusu canlıda bir **yıllık izin** (hoca: Yiğit Umur Cırdı,

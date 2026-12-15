@@ -174,6 +174,14 @@ Rotasyon Takvimi ▸ `'Yıllık izin'!A1:Z80` sayfasını JSON olarak `.sync/nob
 `sw.js` VERSION'ını artırır, commit + push eder. Doğrulama hata verirse ya da içe aktarıcının veri kaybı
 koruması tetiklenirse (çıkış kodu 2) commit etmez, durumu raporlar.
 
+**Ağ yoksa (çevrimdışı mod, 15.12.2026'dan beri):** okul/hastane Wi-Fi'ında 22. port kapalıdır ve `git fetch` zaman aşımına
+düşer. Görev bu durumda durmaz: E-Tabloları okur, içe aktarır, veri değiştiyse `main`de yerelde commit eder (sürüm artışı
+dahil) ama **push etmez**; raporun ilk satırı "ÇEVRİMDIŞI" olur. Bekleyen commit, bağlı bir ağda görev yeniden çalışınca
+("Run now") ya da elle `git push origin main` ile gider. Kimlik doğrulama gibi ağ dışı fetch hatalarında hâlâ durur; ağ
+kısıtını aşmaya (tünel, HTTPS) çalışmaz. **Ana klasörde push edilmemiş sync commit'i varken worktree'den özellik
+push'lama:** önce onu push et, sonra özelliği `origin/main`e rebase et; yoksa `main` ile `origin/main` ayrışır ve
+`sw.js` VERSION çakışır.
+
 **Kaynağı Drive `read_file_content` ile OKUMA:** metin çıktısı tabloyu ≈13 satıra kırpar ve veri sessizce
 yarım gelir (Ekim 2026 böyle yarım girmişti, üç yıllık izin kaydı da böyle eksik kalmıştı).
 
