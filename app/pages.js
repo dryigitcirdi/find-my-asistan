@@ -204,11 +204,11 @@ function asistanHTML(db, kurs, satirlar) {
           </div>
         </div>
         <div class="progress"><i style="width:${(temel / toplam) * 100}%;--rh:${r.hue}"></i></div>
-        ${sirada.map((x) => `<p class="planned${x.d === 'bek' ? ' planned--bek' : ''}">${x.d === 'bek' ? 'Onay bekliyor' : 'Planlanan'}: <b>${esc(x.s.ad)}</b> · ${esc(K.aralik(x.k.kursBas, x.k.kursBit))}${x.k.hoca ? ` · ${esc(x.k.hoca)}` : ''}</p>`).join('')}
+        ${sirada.map((x) => `<p class="planned${x.d === 'bek' ? ' planned--bek' : ''}">${x.d === 'bek' ? 'Onay bekliyor' : 'Planlanan'}: <b>${esc(x.k.kurs)}</b> · ${esc(K.aralik(x.k.kursBas, x.k.kursBit))}${x.k.hoca ? ` · ${esc(x.k.hoca)}` : ''}</p>`).join('')}
         ${tamam.length ? `<ul class="done">${tamam.map((x) => {
           const yapilan = x.hepsi.filter((g) => g.d === 'tamam').map(katilimBilgisi).join(' | ');
           const detay = [etiket(x.s), yapilan].filter(Boolean).join(' · ');
-          return `<li><span class="tick">✓</span><span>${esc(x.s.ad)}${detay ? `<small>${esc(detay)}</small>` : ''}</span></li>`;
+          return `<li><span class="tick">✓</span><span>${esc(x.k?.kurs || x.s.ad)}${detay ? `<small>${esc(detay)}</small>` : ''}</span></li>`;
         }).join('')}</ul>` : '<p class="p-sub">Henüz kayıtlı katılım yok.</p>'}
         <details class="missing">
           <summary>Eksik ${eksik.length} temel kurs</summary>

@@ -182,7 +182,75 @@ export function sonIzinGunu(k) {
 
 /* ---------------- Katılım: kim hangi kursa, toplantıya gitti ---------------- */
 
-const anahtarAdi = (ad) => ad.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
+
+/* Aynı kurs her yıl aynı adla yazılsın: sıra numarası (XII. · 12'nci) ve yıl addan ayrılır,
+   karşılaştırma büyük/küçük harf, Türkçe harf ve noktalama farkına bakmaz. */
+const ROMA = { I: 1, V: 5, X: 10, L: 50 };
+const romaSayi = (x) => [...x].reduce((t, h, i) => t + (ROMA[h] < ROMA[x[i + 1]] ? -ROMA[h] : ROMA[h]), 0);
+const SIRA = /^(?:(\d{1,3})(?:\s*\.|['’](?:inci|ıncı|üncü|uncu|nci|ncı|ncü|ncu)\.?)|([IVXL]+|[ivxl]+)\s*\.|([IVXL]{2,}))(?=\s|\p{L}{3})\s*/u;
+const KISALTMA = ['AO', 'ÇOD', 'TOD', 'TUSYAD', 'TOTBİD', 'TOTDER', 'ODCD', 'AOSSM', 'ESSKA', 'EFORT', 'ISAKOS'];
+
+export function adAyir(ham) {
+  let taban = ham.trim().replace(/\s+/g, ' ').replace(/(^|\s)20\d\d(?=\s|$)/g, '').trim();
+  let sira = 0;
+  const m = taban.match(SIRA);
+  if (m) {
+    sira = m[1] ? Number(m[1]) : romaSayi((m[2] || m[3]).toUpperCase());
+    taban = taban.slice(m[0].length).trim();
+  }
+  return { sira, taban };
+}
+
+const duz = (x) => x.toLocaleLowerCase('tr').replace(/ı/g, 'i')
+  .normalize('NFD').replace(/\p{M}/gu, '').replace(/&/g, ' ve ').replace(/[^a-z0-9]+/g, ' ').trim();
+export const adAnahtari = (ad) => duz(adAyir(ad).taban);
+
+/** Tamamı küçük ya da tamamı büyük yazılmış yeni adı başlık düzenine getirir. */
+function baslik(x) {
+  if (x !== x.toLocaleLowerCase('tr') && x !== x.toLocaleUpperCase('tr')) return x;
+  return x.split(' ').map((k, i) => {
+    const kisa = KISALTMA.find((a) => duz(a) === duz(k));
+    if (kisa) return kisa;
+    const kucuk = k.toLocaleLowerCase('tr');
+    if (i && ['ve', 'ile'].includes(kucuk)) return kucuk;
+    return kucuk.charAt(0).toLocaleUpperCase('tr') + kucuk.slice(1);
+  }).join(' ');
+}
+
+/** Yazılan adı daha önce kullanılan yazıma çevirir; bilinenler öncelik sırasıyla verilir. */
+export function standartAd(ham, bilinenler) {
+  const { sira, taban } = adAyir(ham);
+  if (!taban) return ham.trim();
+  const eski = bilinenler.find((x) => adAnahtari(x) === duz(taban));
+  const ad = eski ? adAyir(eski).taban : baslik(taban);
+  return sira ? `${sira}. ${ad}` : ad;
+}
+
+// Her kursta geçen sözcükler benzerlik sayılmaz.
+const GENEL = new Set('ve ile kursu kurs kurslari toplantisi toplanti egitim temel ileri cerrahisi cerrahi uygulamali kongresi kongre'.split(' '));
+const sozcukler = (ad) => new Set(adAnahtari(ad).split(' ').filter((x) => x && !GENEL.has(x)));
+
+/** Birebir aynı olmayan ama aynı kurs olabilecek adlar (kişi seçer, kendiliğinden değişmez). */
+export function benzerAdlar(ham, bilinenler) {
+  const yazilan = sozcukler(ham);
+  const anahtar = adAnahtari(ham);
+  if (!yazilan.size || bilinenler.some((x) => adAnahtari(x) === anahtar)) return [];
+  const gorulen = new Set();
+  return bilinenler.map((x) => {
+    const diger = sozcukler(x);
+    // Ekler yüzünden kaçmasın: “diz” ile “dizde” aynı sayılır.
+    const ortak = [...yazilan].filter((k) => [...diger].some((d) => d === k
+      || (Math.min(d.length, k.length) >= 3 && (d.startsWith(k) || k.startsWith(d))))).length;
+    return { ad: adAyir(x).taban, ortak, oran: ortak / Math.min(yazilan.size, diger.size || 1) };
+  }).filter((x) => x.ortak && x.oran >= 0.6 && !gorulen.has(duz(x.ad)) && gorulen.add(duz(x.ad)))
+    .sort((a, b) => b.oran - a.oran || b.ortak - a.ortak).slice(0, 3).map((x) => x.ad);
+}
+
+/** Listedeki kurslar, sonra eski kayıtlar ve başvurular (ilk gönderilen önde). */
+export const bilinenAdlar = (kurs, kayitlar, tur) => [
+  ...(tur === 'kurs' ? [...kurs.kurslar, ...Object.values(kurs.gecmis).flat()] : []),
+  ...[...kayitlar].filter((k) => k.tur === tur && k.kurs).sort((a, b) => String(a.id).localeCompare(String(b.id))).map((k) => k.kurs),
+];
 const ONCELIK = { tamam: 3, plan: 2, bek: 1 };
 
 /**
@@ -194,9 +262,11 @@ const ONCELIK = { tamam: 3, plan: 2, bek: 1 };
 export function katilim(kurs, kayitlar, bugun) {
   const satirlar = new Map();
   const satir = (tur, ad, yil = '') => {
-    const id = `${tur}|${anahtarAdi(ad)}|${yil}`;
+    const anahtar = adAnahtari(ad);
+    const id = `${tur}|${anahtar}|${yil}`;
     if (!satirlar.has(id)) {
-      satirlar.set(id, { tur, ad: ad.trim(), yil, temel: tur === 'kurs' && kurs.kurslar.includes(ad), son: '', kisiler: {} });
+      const temel = tur === 'kurs' && kurs.kurslar.some((x) => adAnahtari(x) === anahtar);
+      satirlar.set(id, { tur, ad: adAyir(ad).taban, yil, temel, son: '', kisiler: {} });
     }
     return satirlar.get(id);
   };

@@ -1260,3 +1260,10 @@ body {
 .mlejant [data-d="bek"] { color: hsl(44 96% 78%); }
 .matris ~ .foot { margin-top: 6px; }
 .mbos-liste { margin-top: 16px; padding: 12px 15px; border-top: 1px solid var(--hairline); }
+
+/* kurs adı önerileri */
+#basvuru .oneri { display: grid; gap: 6px; margin-top: -8px; font-size: 13px; opacity: .9; }
+#basvuru .oneri button {
+  text-align: left; font: inherit; color: inherit; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06);
+}

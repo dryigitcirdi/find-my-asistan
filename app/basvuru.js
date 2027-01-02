@@ -152,6 +152,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       <div data-for="kurs" class="grup">
         <label class="field"><span>Kurs adı</span>
           <input name="kursAdi" maxlength="100" autocomplete="off" placeholder="Kursun adını yazın"></label>
+        <div class="oneri" data-oneri="kurs" hidden></div>
         <label class="field"><span>Ya da listeden seçin</span>
           <select name="kursListe"><option value="">Listeden seç…</option>
             ${kurs.kurslar.map((ad) => `<option>${esc(ad)}</option>`).join('')}
@@ -160,6 +161,7 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
       <div data-for="toplanti" class="grup">
         <label class="field"><span>Toplantının adı</span>
           <input name="toplanti" maxlength="120" autocomplete="off" placeholder="Küçük toplantı ya da kongre"></label>
+        <div class="oneri" data-oneri="toplanti" hidden></div>
       </div>
       <div data-for="etkinlik" class="field-row">
         <label class="field"><span data-etkinlik="Başlangıcı"></span><input type="date" name="etkBas"></label>
@@ -210,22 +212,49 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
   const haftaModu = () => secim === 'yillik' && !el('olagandisi').checked;
   const belgeSonra = () => secim === 'toplanti';            // belge onaydan sonra
 
-  // Elle yazılan ad listedekiyle aynıysa listedeki yazımı alınır: temel kurs sayımı birebir ada bakıyor.
-  const sade = (ad) => ad.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
-  const listede = (ad) => kurs.kurslar.find((x) => sade(x) === sade(ad));
-  const kursAdi = () => listede(el('kursAdi').value) || el('kursAdi').value.trim();
+  // Ad, daha önce kullanılan yazıma çevrilir (K.standartAd): aynı kurs tek satırda toplanır.
+  const bilinen = (tur) => K.bilinenAdlar(kurs, kayitlar, tur);
+  const kursAdi = () => K.standartAd(el('kursAdi').value, bilinen('kurs'));
 
-  // Listeden seçmek ad kutusunu doldurur; kutuya elle yazınca liste ona uyar.
-  el('kursListe').addEventListener('change', () => {
-    if (el('kursListe').value) el('kursAdi').value = el('kursListe').value;
+  function oneriler(tur, alan) {
+    const kutu = q(`[data-oneri="${tur}"]`);
+    const adlar = K.benzerAdlar(el(alan).value, bilinen(tur));
+    kutu.hidden = !adlar.length;
+    kutu.innerHTML = adlar.length ? `<span>Bunlardan biri mi? Aynıysa dokun:</span>${adlar.map((ad) =>
+      `<button type="button" data-ad="${esc(ad)}">${esc(ad)}</button>`).join('')}` : '';
+  }
+  const listeyiUydur = () => {
+    const anahtar = K.adAnahtari(el('kursAdi').value);
+    el('kursListe').value = kurs.kurslar.find((x) => K.adAnahtari(x) === anahtar) || '';
+  };
+  [['kurs', 'kursAdi'], ['toplanti', 'toplanti']].forEach(([tur, alan]) => {
+    el(alan).addEventListener('input', () => { oneriler(tur, alan); if (tur === 'kurs') listeyiUydur(); });
+    // Kutudan çıkınca standart yazım görünür: gönderilecek ad sürpriz olmasın.
+    el(alan).addEventListener('change', () => {
+      if (el(alan).value.trim()) el(alan).value = K.standartAd(el(alan).value, bilinen(tur));
+    });
+    q(`[data-oneri="${tur}"]`).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ad]');
+      if (!b) return;
+      const { sira } = K.adAyir(el(alan).value);
+      el(alan).value = sira ? `${sira}. ${b.dataset.ad}` : b.dataset.ad;
+      el(alan).dispatchEvent(new Event('input', { bubbles: true }));
+    });
   });
-  el('kursAdi').addEventListener('input', () => { el('kursListe').value = listede(el('kursAdi').value) || ''; });
+
+  // Listeden seçmek ad kutusunu doldurur; yazılmış sıra numarası korunur.
+  el('kursListe').addEventListener('change', () => {
+    if (!el('kursListe').value) return;
+    const { sira } = K.adAyir(el('kursAdi').value);
+    el('kursAdi').value = sira ? `${sira}. ${el('kursListe').value}` : el('kursListe').value;
+    oneriler('kurs', 'kursAdi');
+  });
 
   function oku() {
     const v = {
       r: el('r').value,
       ad: secim === 'kurs' ? kursAdi()
-        : secim === 'toplanti' ? el('toplanti').value.trim() : null,
+        : secim === 'toplanti' ? K.standartAd(el('toplanti').value, bilinen('toplanti')) : null,
       etkBas: el('etkBas').value, etkBit: el('etkBit').value,
       sertifika: el('sertifika').value, hoca: el('hoca').value,
       sponsorTur: el('sponsorTur').value, sponsorAd: el('sponsorAd').value.trim(),
