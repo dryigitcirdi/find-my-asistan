@@ -13,7 +13,6 @@ import { servisAcik, gonder } from './gonder.js';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const DIGER = '__diger';
 
 /** Ekran görüntüsünü küçült: tam hali sunucuya gidecek, küçük hali listede görünecek */
 async function gorselHazirla(file) {
@@ -152,12 +151,11 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
 
       <div data-for="kurs" class="grup">
         <label class="field"><span>Kurs adı</span>
-          <select name="kurs"><option value="">Seç…</option>
+          <input name="kursAdi" maxlength="100" autocomplete="off" placeholder="Kursun adını yazın"></label>
+        <label class="field"><span>Ya da listeden seçin</span>
+          <select name="kursListe"><option value="">Listeden seç…</option>
             ${kurs.kurslar.map((ad) => `<option>${esc(ad)}</option>`).join('')}
-            <option value="${DIGER}">Listede yok…</option>
           </select></label>
-        <label class="field" data-diger hidden><span>Kursun tam adı</span>
-          <input name="diger" maxlength="100" autocomplete="off"></label>
       </div>
       <div data-for="toplanti" class="grup">
         <label class="field"><span>Toplantının adı</span>
@@ -212,10 +210,21 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
   const haftaModu = () => secim === 'yillik' && !el('olagandisi').checked;
   const belgeSonra = () => secim === 'toplanti';            // belge onaydan sonra
 
+  // Elle yazılan ad listedekiyle aynıysa listedeki yazımı alınır: temel kurs sayımı birebir ada bakıyor.
+  const sade = (ad) => ad.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
+  const listede = (ad) => kurs.kurslar.find((x) => sade(x) === sade(ad));
+  const kursAdi = () => listede(el('kursAdi').value) || el('kursAdi').value.trim();
+
+  // Listeden seçmek ad kutusunu doldurur; kutuya elle yazınca liste ona uyar.
+  el('kursListe').addEventListener('change', () => {
+    if (el('kursListe').value) el('kursAdi').value = el('kursListe').value;
+  });
+  el('kursAdi').addEventListener('input', () => { el('kursListe').value = listede(el('kursAdi').value) || ''; });
+
   function oku() {
     const v = {
       r: el('r').value,
-      ad: secim === 'kurs' ? (el('kurs').value === DIGER ? el('diger').value.trim() : el('kurs').value)
+      ad: secim === 'kurs' ? kursAdi()
         : secim === 'toplanti' ? el('toplanti').value.trim() : null,
       etkBas: el('etkBas').value, etkBit: el('etkBit').value,
       sertifika: el('sertifika').value, hoca: el('hoca').value,
@@ -245,7 +254,6 @@ export function openBasvuru({ db, kurs, kayitlar, bugun, tur, onSaved }) {
     goster('[data-for="tarih"]', !haftaModu());
     goster('[data-hafta]', haftaModu());
     goster('[data-gerekce]', olagan());
-    goster('[data-diger]', secim === 'kurs' && el('kurs').value === DIGER);
     goster('[data-belge-alani]', !belgeSonra());
     goster('[data-belge-sonra]', belgeSonra());
     form.querySelectorAll('[data-tur]').forEach((b) => b.toggleAttribute('data-on', b.dataset.tur === secim));
